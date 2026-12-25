@@ -53,7 +53,7 @@ const LINKS = [
   // [name]: target, but not the footnote [^name]: text
   /^ {0,3}\[(?!\^)[^\]\n]+\]:\s*(<[^<>\n]*>|\S+)(?=[ \t\r]*$|[ \t]+["'(])/gm,
   // <img src="target"> and <a href="target">
-  /<(?:img|a|source)\s[^>]*?\b(?:src|href)\s*=\s*["']([^"']*)["']/gi,
+  /<(?:img|a|source)\s[^>]{0,2000}?\b(?:src|href)\s*=\s*["']([^"']*)["']/gi,
 ];
 
 // The targets of the links and images, as { target, line }.
@@ -72,8 +72,12 @@ const HEADINGS = [
   /^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t\r]*$/gm,
   // Title, underlined with === or ---
   /^(?:[ \t>])*(\S.*)\r?\n[ \t>]*(?:=+|-+)[ \t\r]*$/gm,
-  /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]\s*>/gi,
 ];
+const HTML_HEADING = /<h[1-6]\b[^>]{0,2000}>([\s\S]{0,2000}?)<\/h[1-6]\s*>/gi;
+
+// No title is this long. Without a limit here and in the expressions about HTML,
+// a file made on purpose could take minutes.
+const LONG_LINE = /^.{2001,}$/gm;
 
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&nbsp;": "\u00a0" };
 
@@ -100,22 +104,25 @@ export function anchors(text) {
   const names = new Set();
   const times = new Map();
 
-  for (const pattern of HEADINGS) {
-    for (const [, title] of body.matchAll(pattern)) {
-      const seen = plain(title);
-      const forms = [
-        seen,
-        seen.replace(/\s+/g, " "),
-        seen.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, ""),
-      ];
-      for (const name of new Set(forms.map(slug))) {
-        const count = times.get(name) ?? 0;
-        times.set(name, count + 1);
-        names.add(count ? `${name}-${count}` : name);
-      }
+  const short = body.replace(LONG_LINE, "");
+  const titles = [
+    ...HEADINGS.flatMap((pattern) => [...short.matchAll(pattern)]),
+    ...body.matchAll(HTML_HEADING),
+  ];
+  for (const [, title] of titles) {
+    const seen = plain(title);
+    const forms = [
+      seen,
+      seen.replace(/\s+/g, " "),
+      seen.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, ""),
+    ];
+    for (const name of new Set(forms.map(slug))) {
+      const count = times.get(name) ?? 0;
+      times.set(name, count + 1);
+      names.add(count ? `${name}-${count}` : name);
     }
   }
-  for (const [, name] of body.matchAll(/<[a-z][^>]*?\s(?:id|name)\s*=\s*["']?([^"'\s>]+)/gi)) {
+  for (const [, name] of body.matchAll(/<[a-z][^>]{0,2000}?\s(?:id|name)\s*=\s*["']?([^"'\s>]+)/gi)) {
     names.add(name.toLowerCase());
   }
   return names;
