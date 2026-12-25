@@ -1,0 +1,24 @@
+// Helpers for checks about the paths of files.
+
+const FOLDERS = /(^|\/)(__\w+__|tests?|specs?|e2e|fixtures?|test[_-]?data|testing|mocks?|snapshots?)\//i;
+const FILES = /[._-](test|spec)\.\w+$/i;
+
+// Files made for tests are often broken on purpose.
+export const isTest = (path) => FOLDERS.test(path) || FILES.test(path);
+
+// The folder of a path: "" for the top of the repository.
+export const folderOf = (path) => path.slice(0, Math.max(path.lastIndexOf("/"), 0));
+
+export const nameOf = (path) => path.slice(path.lastIndexOf("/") + 1);
+
+// Joins a path to the folder it starts from. Null if it leaves the repository.
+export function resolveFrom(folder, target) {
+  const parts = folder ? folder.split("/") : [];
+  for (const part of target.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part !== "..") parts.push(part);
+    else if (parts.length) parts.pop();
+    else return null;
+  }
+  return parts.join("/");
+}
