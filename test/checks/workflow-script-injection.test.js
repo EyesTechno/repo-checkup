@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/workflow-script-injection.js";
+import { findings, lines } from "../context.js";
+
+const inRun = (expression) =>
+  lines(check, {
+    ".github/workflows/a.yml": `on: issues\njobs:\n  a:\n    steps:\n      - run: |\n          date\n          echo "\${{ ${expression} }}"\n`,
+  }).length === 1;
+
+test("text that strangers write", () => {
+  for (const expression of [
+    "github.event.issue.title",
+    "github.event.issue.title || github.event.comment.body",
+    "GitHub.Head_Ref",
+    "github.event['pull_request']['body']",
+    "github.event.commits[0].message",
+    "github.event.commits.*.author.name",
+    "format('{0}', github.event.comment.body)",
+    "github.event_name == 'push' && github.event.head_commit.message",
+    "toJSON(github.event)",
+    "toJSON( github )",
+    "toJSON(github.event.issue.title)",
+  ]) {
+    assert.ok(inRun(expression), expression);
+  }
+});
+
+test("values that they cannot choose, or that are not printed", () => {
+  for (const expression of [
+    "github.event.issue.number",
+    "github.event.pull_request.head.sha",
+    "github.sha",
+    "inputs.title",
+    "contains(github.event.issue.title, 'bug')",
+    "startsWith(github.head_ref, 'fix/') && 'a' || 'b'",
+    "github.head_ref == 'main'",
+    "'main' != github.head_ref",
+    "'github.head_ref'",
+    "toJSON(github.event.issue.labels)",
+    "toJSON(matrix)",
+  ]) {
+    assert.ok(!inRun(expression), expression);
+  }
+});
+
+test("one finding for each place, with its line", () => {
+  const steps = [
+    "on: issues",
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - uses: actions/github-script@v8",
+    "        with:",
+    "          script: |",
+    "            const a = 1",
+    "            const b = `${{ github.event.issue.title }}`",
+    '      - run: echo "${{ github.head_ref }} ${{ github.head_ref }}"',
+  ];
+  assert.deepEqual(lines(check, { ".github/workflows/a.yml": steps.join("\n") }), [9, 10, 10]);
+});
+
+test("composite actions", () => {
+  const text =
+    "runs:\n  using: composite\n  steps:\n    - run: echo ${{ github.head_ref }}\n      shell: bash\n";
+  assert.deepEqual(lines(check, { "action.yml": text }), [4]);
+});
+
+test("other places are safe", () => {
+  const text = [
+    "on: issues",
+    "jobs:",
+    "  a:",
+    "    if: github.event.issue.title",
+    "    env:",
+    "      TITLE: ${{ github.event.issue.title }}",
+    "    steps:",
+    '      - run: echo "$TITLE"',
+    "      - uses: some/action@v1",
+    "        with:",
+    "          script: ${{ github.event.issue.title }}",
+    "      - run: 1",
+    "      - uses: 1",
+  ];
+  assert.deepEqual(findings(check, { ".github/workflows/a.yml": text.join("\n") }), []);
+});

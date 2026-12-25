@@ -1,0 +1,25 @@
+# committed-secret
+
+Severity: error.
+
+## What it finds
+
+- GitHub and npm tokens with a correct checksum.
+- GitHub fine-grained, GitLab and Slack tokens, live Stripe keys and AWS secret keys.
+- Private keys that are not in a folder for tests, examples or docs.
+
+It never shows the value, only the file and the line. It looks at the tracked files as they are now, not at the history, and only at formats that are hard to confuse with something else.
+
+## Why it matters
+
+Anyone who can read the repository can use the secret. Bots find them in public repositories within minutes.
+
+## How to fix it
+
+1. Revoke the secret. Deleting the line is not enough, because it stays in the history and in the copies others have.
+2. Remove it from the file.
+3. Load the new one from the environment or from a secret manager.
+
+## When to turn it off
+
+If you already use a scanner that also reads the history, such as [Gitleaks](https://github.com/gitleaks/gitleaks). For a key that protects nothing, ignore just that file.

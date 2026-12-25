@@ -1,0 +1,92 @@
+# repo-checkup
+
+Checks a local git repository, says what is wrong and how to fix it.
+
+```bash
+npx github:EyesTechno/repo-checkup
+```
+
+```
+error .github/workflows/greet.yml:9 workflow-script-injection
+  Anyone can choose the text of github.event.issue.title, and here it becomes part of the script, so they can run commands.
+  Fix: Put the value in "env" and read the variable in the script, for example "$TITLE" with quotes.
+
+warning README.md:3 readme-broken-link
+  The link to "docs/guide.md" leads to a file that is not in the repository.
+  Fix: Correct the path, or add the file to git. If it is a website, start it with https://.
+```
+
+It looks at GitHub Actions workflows, the README and the files in git. `npx github:EyesTechno/repo-checkup --list` shows every check, and [docs/checks](docs/checks) explains them. It needs Node.js 22.2 or later and git.
+
+The aim is that every finding is worth fixing. If one is not, please [open an issue](https://github.com/EyesTechno/repo-checkup/issues).
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--format <name>` | `text`, `json`, `github` (annotations) or `sarif` |
+| `--json` | The same as `--format json` |
+| `--fail-on <level>` | Exit with 1 from this severity up: `note`, `warning`, `error` (default) or `never` |
+| `--only <check>` | Run just this check; can be repeated |
+
+The exit code is 0 if all is fine, 1 if there are problems and 2 if the checkup could not run.
+
+## In GitHub Actions
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  checkup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EyesTechno/repo-checkup@main
+        with:
+          fail-on: warning
+```
+
+There are no releases yet. To keep it from changing, replace `main` with the full id of a commit.
+
+## Turn off what you do not want
+
+In `.repo-checkup.yml`, at the top of the repository:
+
+```yaml
+off:
+  - workflow-permissions
+ignore:
+  - vendor/**
+```
+
+For a single line, add a comment to it, or alone on the line above:
+
+```yaml
+# repo-checkup-ignore: workflow-permissions
+```
+
+## What it does not do
+
+- It never runs code from the repository, follows links out of it, uses the network or shows the value of a secret. `npx` and the action do use the network, to install it.
+- It only sees files tracked by git, as they are on disk now. It does not read the history, or the settings on GitHub.
+- It skips binary files, files over 1 MB and `node_modules`.
+- The repository's own config can turn checks off, so do not rely on it to judge code you do not trust. In that case, also run `npx` from another folder and pass the path, because npm reads the `.npmrc` of the current one.
+
+## Other tools
+
+This is a quick look at many things. For one of them in depth, use the tool made for it:
+
+- [actionlint](https://github.com/rhysd/actionlint) for workflows: it checks the whole syntax, the types in expressions and the shell scripts.
+- [zizmor](https://github.com/zizmorcore/zizmor) for the security of workflows: it has many more checks and can fix some problems.
+- [Gitleaks](https://github.com/gitleaks/gitleaks) for secrets: it knows more formats and reads the history.
+- [lychee](https://github.com/lycheeverse/lychee) for links, websites included.
+- [OpenSSF Scorecard](https://github.com/ossf/scorecard) for the practices of a project on GitHub, such as reviews and branch protection.
+
+If you already run actionlint and zizmor, turn off the `workflow-` checks here.
+
+## Contributing
+
+Each check is one file. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add one.
+
+Released under the MIT License.

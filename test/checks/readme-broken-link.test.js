@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/readme-broken-link.js";
+import { findings, lines } from "../context.js";
+
+const others = { "docs/guide.md": "", "docs/my file.md": "", LICENSE: "", ".github/a.yml": "" };
+
+test("files that are not there", () => {
+  assert.deepEqual(
+    lines(check, { ...others, "README.md": "# A\n\n[a](docs/no.md)\n![b](/no.png)\n\n[c]: no\n" }),
+    [3, 4, 6],
+  );
+  assert.deepEqual(lines(check, { ...others, "docs/README.md": "[a](docs/guide.md)" }), [1]);
+});
+
+test("says when only the capital letters differ", () => {
+  const [{ fix }] = findings(check, { ...others, "README.md": "[a](license)" });
+  assert.match(fix, /"LICENSE"/);
+});
+
+test("links that work", () => {
+  const targets = [
+    "docs/guide.md#part",
+    "docs/",
+    "docs",
+    "./LICENSE",
+    "/LICENSE?raw=true",
+    "docs/my%20file.md",
+    "<docs/my file.md>",
+    "#top",
+    "https://example.com/no.md",
+    "//example.com",
+    "mailto:a@example.com",
+    "../../issues",
+    "../../actions/workflows/test.yml/badge.svg",
+    ".",
+    "{{ url }}/a.md",
+    "%E0%A4%A/../LICENSE",
+  ];
+  const text = targets.map((target) => `[a](${target})`).join("\n");
+  assert.deepEqual(findings(check, { ...others, "README.md": text }), []);
+  assert.deepEqual(findings(check, { ...others, "docs/README.md": "[a](guide.md) [b](../LICENSE)" }), []);
+});
+
+test("things that are not known", () => {
+  const linked = [
+    { path: "lib", kind: "submodule" },
+    { path: "docs2", kind: "symlink" },
+  ];
+  assert.deepEqual(findings(check, { "README.md": "[a](lib/a.md) [b](docs2/a.md)" }, linked), []);
+  assert.deepEqual(findings(check, { "packages/a/README.md": "[a](no.md)" }), [], "only the main READMEs");
+});

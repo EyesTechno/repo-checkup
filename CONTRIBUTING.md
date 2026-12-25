@@ -1,0 +1,69 @@
+# Contributing
+
+Thanks for helping. You need Node.js 22.2 or later and git. Run `npm install` once, then `npm test`.
+
+## Add a check
+
+A check is three new files, named after its id. There is no list to update, so changes do not collide.
+
+| File | What it holds |
+| --- | --- |
+| `checks/<id>.js` | The check |
+| `test/checks/<id>.test.js` | Its tests |
+| `docs/checks/<id>.md` | Its docs, with the same sections as the others |
+
+`npm test` fails if something is missing. The id starts with what it is about: `workflow-`, `readme-`, `package-`, `git-`…
+
+```js
+import { WORKFLOWS } from "../src/workflow.js";
+
+export default {
+  id: "workflow-example",
+  title: "What is wrong, in a few words",
+  severity: "warning",
+  files: WORKFLOWS,
+  run({ files, file, has, paths }) {
+    return [{ file: "path", line: 1, message: "What is wrong here.", fix: "What to do." }];
+  },
+};
+```
+
+The severity is one of these:
+
+- `error`: it is broken or dangerous now.
+- `warning`: it will cause trouble, or it is a needless risk.
+- `note`: it would be better another way.
+
+`run` gets a context and returns a list of findings. It cannot read the disk, use the network or run programs.
+
+- `files`: the files that match `files` in the check.
+- `file(path)`: any other tracked file, or undefined.
+- `has(path)`: if a file or folder is tracked.
+- `paths`: every tracked path.
+
+A file has `path`, `text`, `lines`, `readable`, and `yaml` and `json`. Those two have:
+
+- `data`: the value, or null if it is not valid.
+- `errors`: what is not valid, each with `message` and `line`.
+- `line(["jobs", "test"])`: the line of a key, or of the closest parent that exists.
+- `matches(["jobs", "test", "name"], /…/g)`: the matches inside a text, each with its line.
+
+There are helpers in `src/workflow.js` and `src/markdown.js`. If several checks need another one, add a file called `src/<topic>-helpers.js`.
+
+If a file is missing, use the path where it should be and leave out `line`.
+
+## What makes a good check
+
+- Every finding is worth fixing. When in doubt, say nothing.
+- The message says what happens, and the fix says what to do.
+- It never shows a value that could be secret.
+- The tests also cover what must not be reported.
+- It was tried on some real repositories: `node bin/repo-checkup.js ../other --only <id>`.
+
+If another tool already does it better and people would use that tool anyway, it does not need to be here.
+
+## Before you open a pull request
+
+- `npm test` passes.
+- `node bin/repo-checkup.js --fail-on note` finds nothing here.
+- One check or change per pull request.

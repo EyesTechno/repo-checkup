@@ -1,0 +1,29 @@
+name: repo-checkup
+description: Checks the repository, says what is wrong and how to fix it
+author: EyesTechno
+
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  path:
+    description: Folder of the repository
+    default: "."
+  fail-on:
+    description: "Fail from this severity up: note, warning, error or never"
+    default: error
+
+runs:
+  using: composite
+  steps:
+    - name: Install repo-checkup
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    - name: Check the repository
+      shell: bash
+      env:
+        CHECKUP_PATH: ${{ inputs.path }}
+        CHECKUP_FAIL_ON: ${{ inputs.fail-on }}
+      run: node "$GITHUB_ACTION_PATH/bin/repo-checkup.js" --format=github --fail-on="$CHECKUP_FAIL_ON" -- "$CHECKUP_PATH"

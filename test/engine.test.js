@@ -1,0 +1,180 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseConfig } from "../src/config.js";
+import { matcher } from "../src/glob.js";
+import { isIgnored } from "../src/ignore.js";
+import { links } from "../src/markdown.js";
+import { reaches, runChecks } from "../src/run.js";
+import { steps, triggers } from "../src/workflow.js";
+import { parseJson, parseYaml } from "../src/yaml.js";
+import { contextOf } from "./context.js";
+
+test("globs", () => {
+  const match = (glob, path) => matcher([glob])(path);
+  assert.ok(match("**/action.{yml,yaml}", "action.yml"));
+  assert.ok(match("**/action.{yml,yaml}", "a/b/action.yaml"));
+  assert.ok(!match("**/action.yml", "reaction.yml"));
+  assert.ok(match(".github/workflows/*.yml", ".github/workflows/a.yml"));
+  assert.ok(!match(".github/workflows/*.yml", ".github/workflows/a/b.yml"));
+  assert.ok(!match("*.md", "a/b.md"));
+  assert.ok(match("vendor/**", "vendor/a/b"));
+  assert.ok(match("{,docs/}README.md", "README.md"));
+  assert.ok(match("a?(1)+[x].js", "ab(1)+[x].js"));
+  assert.ok(!match("a.js", "abjs"));
+});
+
+test("YAML values keep their lines", () => {
+  const yaml = parseYaml(
+    'a:\n  - run: |\n      one\n      ${{ two }}\n  - &x\n    run: "${{ three }}"\n  - *x\n',
+  );
+  assert.equal(yaml.line(["a"]), 1);
+  assert.equal(yaml.line(["a", 0, "run"]), 2);
+  assert.equal(yaml.line(["a", 1, "missing"]), 6);
+  assert.equal(yaml.line(["nothing"]), 1);
+  const at = (path) => yaml.matches(path, /\$\{\{.*?\}\}/g).map(({ line, match }) => [line, match[0]]);
+  assert.deepEqual(at(["a", 0, "run"]), [[4, "${{ two }}"]]);
+  assert.deepEqual(at(["a", 2, "run"]), [[6, "${{ three }}"]]);
+  assert.deepEqual(at(["a"]), []);
+  assert.deepEqual(at(["b"]), []);
+});
+
+test("broken YAML gives a line and no data", () => {
+  const yaml = parseYaml("a: 1\nb: [\n");
+  assert.equal(yaml.data, null);
+  assert.ok(yaml.errors[0].line >= 2);
+  assert.equal(parseYaml("").line(["a"]), 1);
+});
+
+test("YAML that grows without limit is an error", () => {
+  const levels = Array.from({ length: 12 }, (_, i) => `l${i + 1}: &l${i + 1} [${Array(9).fill(`*l${i}`)}]`);
+  const yaml = parseYaml(["l0: &l0 x", ...levels].join("\n"));
+  assert.equal(yaml.data, null);
+  assert.equal(yaml.errors.length, 1);
+});
+
+test("JSON keeps its lines, also with tabs", () => {
+  const json = parseJson('{\n\t"name": "x",\n\t"bin": {\n\t\t"y": "z"\n\t}\n}\n');
+  assert.deepEqual(json.data, { name: "x", bin: { y: "z" } });
+  assert.equal(json.line(["bin", "y"]), 4);
+  assert.equal(parseJson('{ "a": secret }').data, null);
+  assert.doesNotMatch(parseJson('{ "a": secret }').errors[0].message, /secret/);
+});
+
+test("the context knows files, folders, links and submodules", () => {
+  const context = contextOf({ "src/a.js": "x", "node_modules/b.js": "x", "c.bin": null }, [
+    { path: "link", kind: "symlink" },
+    { path: "lib/module", kind: "submodule" },
+  ]);
+  for (const path of ["src", "src/a.js", "lib", "link", "link/any", "lib/module/any"]) {
+    assert.ok(context.has(path), path);
+  }
+  for (const path of ["sr", "src/b.js", "SRC/a.js", "lib/other"]) assert.ok(!context.has(path), path);
+  assert.deepEqual(
+    context.only(["**"]).files.map(({ path }) => path),
+    ["src/a.js", "c.bin"],
+  );
+  assert.equal(context.file("link"), undefined);
+  assert.equal(context.file("c.bin").readable, false);
+  assert.equal(context.file("c.bin").text, "");
+});
+
+test("steps and triggers, however they are written", () => {
+  const file = (text) => contextOf({ "a.yml": text }).file("a.yml");
+  assert.deepEqual(triggers(file("on: push")), ["push"]);
+  assert.deepEqual(triggers(file("on: [push, issues]")), ["push", "issues"]);
+  assert.deepEqual(triggers(file("on:\n  push:\n")), ["push"]);
+  assert.deepEqual(triggers(file("")), []);
+  assert.deepEqual(
+    steps(file("runs:\n  steps:\n    - run: a\n")).map(({ path }) => path),
+    [["runs", "steps", 0]],
+  );
+  assert.deepEqual(steps(file("jobs:\n  a:\n    steps: [null, text]\n  b: null\n")), []);
+});
+
+test("links leave out code and comments", () => {
+  const text = [
+    '[a](a.md "Title") ![b](<b c.png>) `[no](no1.md)`',
+    "```md",
+    "[no](no2.md)",
+    "```",
+    "<!-- [no](no3.md)",
+    "[no](no4.md) -->",
+    "[c]: c.md",
+    "[^1]: note",
+    "[Note]: this is not a link",
+    '<a href="d.md"><img alt="" src="e(1).png"></a>',
+    "[f](f_(1).md) [no](two words)",
+    "1. ~~~",
+    "   [no](no5.md)",
+    "   ~~~",
+  ].join("\n");
+  assert.deepEqual(
+    links(text)
+      .map(({ target, line }) => [target, line])
+      .sort((a, b) => a[1] - b[1]),
+    [
+      ["a.md", 1],
+      ["b c.png", 1],
+      ["c.md", 7],
+      ["d.md", 10],
+      ["e(1).png", 10],
+      ["f_(1).md", 11],
+    ],
+  );
+});
+
+test("ignore comments", () => {
+  const lines = [
+    "a # repo-checkup-ignore: one-check",
+    "b",
+    "  # repo-checkup-ignore: one-check, two-check because it is fine",
+    "c",
+  ];
+  assert.ok(isIgnored(lines, 1, "one-check"));
+  assert.ok(!isIgnored(lines, 2, "one-check"), "a comment after code is only for its line");
+  assert.ok(isIgnored(lines, 4, "one-check"));
+  assert.ok(isIgnored(lines, 4, "two-check"));
+  assert.ok(!isIgnored(lines, 4, "other-check"));
+  assert.ok(!isIgnored(lines, undefined, "one-check"));
+});
+
+test("the config is strict", () => {
+  const parse = (text) => parseConfig(text, ["one-check"]);
+  assert.deepEqual(parse(null), { off: [], ignore: [] });
+  assert.deepEqual(parse("# nothing\n"), { off: [], ignore: [] });
+  assert.deepEqual(parse("off: [one-check]\nignore:\n  - a/**\n"), { off: ["one-check"], ignore: ["a/**"] });
+  assert.throws(() => parse("off: [other]"), /no check called "other"/);
+  assert.throws(() => parse("of: []"), /unknown option "of"/);
+  assert.throws(() => parse("off: one-check"), /must be a list/);
+  assert.throws(() => parse("- a"), /expected/);
+  assert.throws(() => parse("off: ["), /line/);
+});
+
+test("findings are sorted, and a broken check does not hide the others", () => {
+  const check = (id, run) => ({ id, severity: "warning", files: ["**"], run });
+  const finding = (file, line) => ({ file, line, message: "m", fix: "f" });
+  const { findings, failures } = runChecks(
+    [
+      check("b", () => [finding("b", 2), finding("a"), finding("b", 1), finding("skip/x", 1)]),
+      check("a", () => {
+        throw new Error("oops");
+      }),
+    ],
+    contextOf({ a: "", b: "" }),
+    { ignore: ["skip/**"] },
+  );
+  assert.deepEqual(
+    findings.map(({ file, line }) => [file, line]),
+    [
+      ["a", null],
+      ["b", 1],
+      ["b", 2],
+    ],
+  );
+  assert.deepEqual(
+    failures.map(({ check }) => check),
+    ["a"],
+  );
+  assert.ok(reaches(findings, "note") && reaches(findings, "warning"));
+  assert.ok(!reaches(findings, "error") && !reaches(findings, "never"));
+});

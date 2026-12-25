@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { createReader, findRoot, trackedEntries } from "../src/git.js";
+import { createRepo, git, run } from "./repo.js";
+
+const summary = (stdout) =>
+  JSON.parse(stdout).findings.map(({ check, file, line }) => `${file}:${line} ${check}`);
+
+test("finds what is wrong in the messy fixture", async (t) => {
+  const { code, stdout, stderr } = await run(createRepo(t, { fixture: "messy" }), "--json");
+  assert.deepEqual(summary(stdout), [
+    ".github/workflows/broken.yml:8 workflow-syntax",
+    ".github/workflows/greet.yml:6 workflow-permissions",
+    ".github/workflows/greet.yml:9 workflow-script-injection",
+    "README.md:3 readme-broken-link",
+  ]);
+  assert.equal(stderr, "");
+  assert.equal(code, 1);
+});
+
+test("finds nothing in the tidy fixture", async (t) => {
+  const { code, stdout } = await run(createRepo(t, { fixture: "tidy" }), "--fail-on", "note");
+  assert.match(stdout, /^No problems found/);
+  assert.equal(code, 0);
+});
+
+test("the exit code depends on the severity", async (t) => {
+  const root = createRepo(t, { files: { "README.md": "[a](a.md)" } });
+  assert.equal((await run(root)).code, 0);
+  assert.equal((await run(root, "--fail-on", "warning")).code, 1);
+  assert.equal((await run(root, "--fail-on", "never")).code, 0);
+});
+
+test("the config turns off checks and ignores paths", async (t) => {
+  const config = "off: [workflow-syntax, workflow-permissions]\nignore: [README.md]\n";
+  const root = createRepo(t, { fixture: "messy", files: { ".repo-checkup.yml": config } });
+  assert.deepEqual(summary((await run(root, "--json")).stdout), [
+    ".github/workflows/greet.yml:9 workflow-script-injection",
+  ]);
+  const only = await run(root, "--json", "--only", "workflow-syntax");
+  assert.deepEqual(summary(only.stdout), [".github/workflows/broken.yml:8 workflow-syntax"]);
+});
+
+test("a comment ignores one finding", async (t) => {
+  const text = "<!-- repo-checkup-ignore: readme-broken-link -->\n[a](a.md)\n\n[b](b.md)\n";
+  const { stdout } = await run(createRepo(t, { files: { "README.md": text } }), "--json");
+  assert.deepEqual(summary(stdout), ["README.md:4 readme-broken-link"]);
+});
+
+test("works from a folder inside the repository, and only sees tracked files", async (t) => {
+  const root = createRepo(t, { files: { "src/a.js": "", "README.md": "[new](new.md)" } });
+  writeFileSync(join(root, "new.md"), "");
+  assert.deepEqual(summary((await run(join(root, "src"), "--json")).stdout), [
+    "README.md:1 readme-broken-link",
+  ]);
+});
+
+test("mistakes exit with 2", async (t) => {
+  const root = createRepo(t, { files: { ".repo-checkup.yml": "off: [nope]" } });
+  const outside = mkdtempSync(join(tmpdir(), "repo-checkup-"));
+  t.after(() => rmSync(outside, { recursive: true }));
+  const cases = [
+    [[root], /no check called "nope"/],
+    [[outside], /cannot read a git repository/],
+    [["--format", "xml"], /--format must be one of/],
+    [["--fail-on", "all"], /--fail-on must be one of/],
+    [["--only", "nope"], /--only must be one of/],
+    [["--wat"], /wat/],
+    [["a", "b"], /only one folder/],
+  ];
+  for (const [args, message] of cases) {
+    const { code, stderr, stdout } = await run(...args);
+    assert.equal(code, 2);
+    assert.match(stderr, message);
+    assert.equal(stdout, "");
+  }
+});
+
+test("help, version and list", async () => {
+  assert.match((await run("--help")).stdout, /^Usage:/);
+  assert.match((await run("--version")).stdout, /^\d+\.\d+\.\d+\n$/);
+  assert.match((await run("--list")).stdout, /^workflow-syntax \(error\): /m);
+});
+
+test("links are never followed", { skip: process.platform === "win32" }, (t) => {
+  const outside = mkdtempSync(join(tmpdir(), "repo-checkup-"));
+  t.after(() => rmSync(outside, { recursive: true }));
+  writeFileSync(join(outside, "secret.txt"), "secret");
+  const root = createRepo(t, { files: { "dir/secret.txt": "fine", "a.txt": "a" } });
+  symlinkSync(join(outside, "secret.txt"), join(root, "link.txt"));
+  git(root, "add", "--all");
+  // Tracked as a folder, but a link by the time it is read.
+  rmSync(join(root, "dir"), { recursive: true });
+  symlinkSync(outside, join(root, "dir"));
+
+  const read = createReader(findRoot(root));
+  assert.equal(read("a.txt"), "a");
+  assert.equal(read("link.txt"), null);
+  assert.equal(read("dir/secret.txt"), null);
+  assert.equal(trackedEntries(root).find(({ path }) => path === "link.txt").kind, "symlink");
+});
+
+test("binary, large and deleted files are not read", (t) => {
+  const root = createRepo(t, {
+    files: { "a.bin": "a\0b", "big.txt": "a".repeat(1024 * 1024 + 1), "gone.txt": "a" },
+  });
+  rmSync(join(root, "gone.txt"));
+  const read = createReader(findRoot(root));
+  for (const { path } of trackedEntries(root)) assert.equal(read(path), null, path);
+});
+
+test("programs named in the git config are not run", { skip: process.platform === "win32" }, async (t) => {
+  const root = createRepo(t, { files: { "a.txt": "a" } });
+  const hooks = join(root, "hooks");
+  mkdirSync(hooks);
+  const hook = join(hooks, "monitor");
+  writeFileSync(hook, `#!/bin/sh\ntouch "${join(root, "ran")}"\n`, { mode: 0o755 });
+  git(root, "config", "core.fsmonitor", hook);
+  assert.equal((await run(root)).code, 0);
+  assert.ok(!existsSync(join(root, "ran")));
+  git(root, "ls-files");
+  t.diagnostic(`git alone runs it: ${existsSync(join(root, "ran"))}`);
+});

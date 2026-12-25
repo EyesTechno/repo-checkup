@@ -1,0 +1,9 @@
+name: Greet
+
+on: issues
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Thanks for ${{ github.event.issue.title }}"
