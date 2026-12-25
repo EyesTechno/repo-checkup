@@ -60,3 +60,10 @@ test("places that are not sections", () => {
   );
   assert.deepEqual(of("Text[^1]\n\n[^1]: Note", "#user-content-fn-1"), []);
 });
+
+test("a file made to be slow", { timeout: 20_000 }, () => {
+  const size = 200_000;
+  for (const part of ["# a" + " ".repeat(size) + "b", "<a ".repeat(size / 3), `# ${"[".repeat(size)}`]) {
+    assert.deepEqual(of(part, "#top"), []);
+  }
+});
