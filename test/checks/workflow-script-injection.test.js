@@ -84,3 +84,17 @@ test("other places are safe", () => {
   ];
   assert.deepEqual(findings(check, { ".github/workflows/a.yml": text.join("\n") }), []);
 });
+
+test("steps that run in parallel", () => {
+  const text = [
+    "on: issues",
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - run: date",
+    "      - parallel:",
+    "          - run: date",
+    '          - run: echo "${{ github.event.issue.title }}"',
+  ];
+  assert.deepEqual(lines(check, { ".github/workflows/a.yml": text.join("\n") }), [8]);
+});
