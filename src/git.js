@@ -87,10 +87,12 @@ export function createFacts(root) {
     }
     return all;
   });
-  // Only the .gitignore files, not the settings of whoever runs this.
+  // Only the .gitignore files, not the settings or the system of whoever runs this.
   const rules = "--exclude-per-directory=.gitignore";
   const ignored = once(() =>
-    git(root, ["ls-files", "--cached", "--ignored", rules, "-z"]).split("\0").filter(Boolean),
+    git(root, ["-c", "core.ignoreCase=false", "ls-files", "--cached", "--ignored", rules, "-z"])
+      .split("\0")
+      .filter(Boolean),
   );
 
   return {
