@@ -2,9 +2,8 @@
 
 const blank = (text) => text.replace(/[^\n]/g, " ");
 
-// The same text with code and comments replaced by spaces, so that positions
-// and lines do not change.
-export function withoutCode(text) {
+// The same text with blocks of code and comments replaced by spaces.
+function withoutBlocks(text) {
   let fence = null;
   const lines = text.split("\n").map((line) => {
     const mark = /^(?:\s|>|[-*+]\s|\d+[.)]\s)*(`{3,}|~{3,})(.*)/.exec(line);
@@ -19,10 +18,13 @@ export function withoutCode(text) {
     }
     return line;
   });
-  return lines
-    .join("\n")
-    .replace(/<!--[\s\S]*?(-->|$)/g, blank)
-    .replace(/(?<!`)(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, blank);
+  return lines.join("\n").replace(/<!--[\s\S]*?(-->|$)/g, blank);
+}
+
+// The same text with code and comments replaced by spaces, so that positions
+// and lines do not change.
+export function withoutCode(text) {
+  return withoutBlocks(text).replace(/(?<!`)(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, blank);
 }
 
 const LINKS = [
@@ -43,4 +45,58 @@ export function links(text) {
       line: prose.slice(0, match.index + match[0].lastIndexOf(match[1])).split("\n").length,
     })),
   );
+}
+
+const HEADINGS = [
+  // # Title, also inside lists and quotes
+  /^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t\r]*$/gm,
+  // Title, underlined with === or ---
+  /^(?:[ \t>])*(\S.*)\r?\n[ \t>]*(?:=+|-+)[ \t\r]*$/gm,
+  /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]\s*>/gi,
+];
+
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&nbsp;": "\u00a0" };
+
+const PUNCTUATION = /[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu;
+
+// The text of a heading as the reader sees it. What is inside code is not markup.
+const plain = (title) =>
+  title
+    .replace(/(`+)(.+?)\1/g, (_, mark, code) => code.replace(PUNCTUATION, ""))
+    .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, "")
+    .replace(/\[((?:[^[\]]|\[[^\]]*\])*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi, (entity) => ENTITIES[entity.toLowerCase()] ?? "")
+    .trim();
+
+// Lower case, no punctuation, and a hyphen for each space.
+const slug = (title) => title.toLowerCase().replace(PUNCTUATION, "").replace(/ /g, "-");
+
+// The names that a #link to this text can use, in lower case: those GitHub
+// gives to the headings, and the id and name attributes. When it is not clear
+// how GitHub reads a title, it has all the possible names.
+export function anchors(text) {
+  const body = withoutBlocks(text);
+  const names = new Set();
+  const times = new Map();
+
+  for (const pattern of HEADINGS) {
+    for (const [, title] of body.matchAll(pattern)) {
+      const seen = plain(title);
+      const forms = [
+        seen,
+        seen.replace(/\s+/g, " "),
+        seen.replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, ""),
+      ];
+      for (const name of new Set(forms.map(slug))) {
+        const count = times.get(name) ?? 0;
+        times.set(name, count + 1);
+        names.add(count ? `${name}-${count}` : name);
+      }
+    }
+  }
+  for (const [, name] of body.matchAll(/<[a-z][^>]*?\s(?:id|name)\s*=\s*["']?([^"'\s>]+)/gi)) {
+    names.add(name.toLowerCase());
+  }
+  return names;
 }

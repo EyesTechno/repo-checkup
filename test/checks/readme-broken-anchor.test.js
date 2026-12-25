@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/readme-broken-anchor.js";
+import { findings, lines } from "../context.js";
+
+const link = (targets) => targets.map((target) => `[a](${target})`).join("\n");
+const of = (titles, ...targets) => findings(check, { "README.md": `${link(targets)}\n\n${titles}\n` });
+
+test("sections that are not there", () => {
+  assert.deepEqual(lines(check, { "README.md": "# Install\n\n[a](#install)\n[b](#instal)\n" }), [4]);
+  assert.equal(of("# Install", "#install-1").length, 1, "only repeated titles get a number");
+  assert.equal(of("```sh\n# install\n```", "#install").length, 1, "comments in code are not titles");
+  assert.equal(of("# 🚀 Start", "#start").length, 1, "the space after the emoji counts");
+});
+
+test("sections of other files", () => {
+  const files = {
+    "docs/a.md": "# One\n",
+    "README.md": "[a](docs/a.md#one)\n[b](docs/a.md#two)\n[c](docs/no.md#x)",
+  };
+  const [finding, ...rest] = findings(check, files);
+  assert.equal(finding.line, 2);
+  assert.match(finding.message, /docs\/a\.md has no section/);
+  assert.deepEqual(rest, [], "a missing file is for readme-broken-link");
+});
+
+test("suggests a name that is almost the same", () => {
+  assert.match(of("## Set up & run", "#set-up-run")[0].fix, /"#set-up--run"/);
+});
+
+// From https://docs.github.com/en/get-started/writing-on-github
+test("the names GitHub gives", () => {
+  const titles = {
+    "# Sample Section": "sample-section",
+    "## This'll be a _Helpful_ Section About the Greek Letter Θ!":
+      "thisll-be-a-helpful-section-about-the-greek-letter-Θ",
+    "# Same\n# Same": "same-1",
+    "# `--fail-on <level>`": "--fail-on-level",
+    "# [Docs](https://example.com) & more #": "docs--more",
+    "# ![logo](a.png) Name": "name",
+    "# snake_case_name": "snake_case_name",
+    "# 🚀 Start": "-start",
+    "# ⚙️ Setup": "%EF%B8%8F-setup",
+    "# :tada: New": "tada-new",
+    "# Instalación": "instalaci%C3%B3n",
+    "# 安装": "安装",
+    "Under\n=====": "under",
+    "- ## In a list": "in-a-list",
+    '<h2 align="center">\n  In <b>HTML</b>\n</h2>': "in-html",
+    '<a name="Here"></a>': "here",
+    "<div id='there'>": "there",
+  };
+  for (const [title, name] of Object.entries(titles)) assert.deepEqual(of(title, `#${name}`), [], name);
+});
+
+test("places that are not sections", () => {
+  assert.deepEqual(
+    of("# A", "#", "#top", "#readme", "#user-content-a", "https://example.com/#no", "a.js#L3"),
+    [],
+  );
+  assert.deepEqual(of("Text[^1]\n\n[^1]: Note", "#user-content-fn-1"), []);
+});
