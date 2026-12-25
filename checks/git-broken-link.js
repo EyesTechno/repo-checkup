@@ -10,6 +10,13 @@ function problem({ path, target }, { has, ignores }) {
       fix: "Link to a file of the repository with a relative path, or remove the link.",
     };
   }
+  // Made by writing the target with "echo" instead of making a link.
+  if (/[\r\n]$/.test(target)) {
+    return {
+      message: "The target of this link ends with a new line, which counts as part of the name, so it is broken.",
+      fix: 'Delete it and make it again with "ln -s".',
+    };
+  }
   if (target.startsWith("/")) return null;
 
   const full = resolveFrom(folderOf(path), target);
