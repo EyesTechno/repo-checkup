@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createReader, findRoot, trackedEntries } from "../src/git.js";
+import { createFacts, createReader, findRoot, trackedEntries } from "../src/git.js";
 import { createRepo, git, run } from "./repo.js";
 
 const summary = (stdout) =>
@@ -123,4 +123,40 @@ test("programs named in the git config are not run", { skip: process.platform ==
   assert.ok(!existsSync(join(root, "ran")));
   git(root, "ls-files");
   t.diagnostic(`git alone runs it: ${existsSync(join(root, "ran"))}`);
+});
+
+test("git tells the mode, the line ends and what is ignored", (t) => {
+  const root = createRepo(t, {
+    files: {
+      "a.sh": "a\r\nb\r\n",
+      "b.txt": "a\nb\r\n",
+      "c.txt": "a\n",
+      "d.bin": "a\0",
+      "sub/log.txt": "x\n",
+    },
+  });
+  writeFileSync(join(root, ".gitignore"), "log.txt\ndist/\n");
+  // The settings of the person who runs it do not count.
+  writeFileSync(join(root, ".git", "info", "exclude"), "c.txt\n");
+  git(root, "update-index", "--chmod=+x", "a.sh");
+
+  const executable = trackedEntries(root).filter((entry) => entry.executable);
+  assert.deepEqual(
+    executable.map(({ path }) => path),
+    ["a.sh"],
+  );
+  const facts = createFacts(findRoot(root));
+  const ends = ["a.sh", "b.txt", "c.txt", "d.bin", "none"].map(facts.lineEnds);
+  assert.deepEqual(ends, ["crlf", "mixed", "lf", null, null]);
+  assert.deepEqual(facts.ignored(), ["sub/log.txt"]);
+  assert.ok(facts.ignores("dist/cli.js") && facts.ignores("sub/log.txt"));
+  assert.ok(!facts.ignores("src/cli.js"));
+});
+
+test("the target of a link is read, not what it leads to", { skip: process.platform === "win32" }, (t) => {
+  const root = createRepo(t, { files: { "a.txt": "secret" } });
+  symlinkSync("a.txt", join(root, "link"));
+  symlinkSync("/nowhere", join(root, "gone"));
+  const facts = createFacts(findRoot(root));
+  assert.deepEqual(["link", "gone", "missing"].map(facts.target), ["a.txt", "/nowhere", null]);
 });

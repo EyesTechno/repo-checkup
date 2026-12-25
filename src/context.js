@@ -6,10 +6,14 @@ class RepoFile {
   #content;
   #yaml;
   #json;
+  #facts;
 
-  constructor(path, read) {
+  constructor({ path, executable = false }, read, facts) {
     this.path = path;
+    // If git marks it as a program.
+    this.executable = executable;
     this.#read = read;
+    this.#facts = facts;
   }
 
   #load() {
@@ -30,6 +34,12 @@ class RepoFile {
     return this.text.split(/\r?\n/);
   }
 
+  // The line ends that git stored, which can differ from the ones on disk: "lf",
+  // "crlf", "mixed", or null if there are none or it is binary.
+  get lineEnds() {
+    return this.#facts.lineEnds(this.path);
+  }
+
   get yaml() {
     return (this.#yaml ??= parseYaml(this.text));
   }
@@ -39,21 +49,29 @@ class RepoFile {
   }
 }
 
-// What a check can see. `entries` are { path, kind } with kind 'file',
-// 'symlink' or 'submodule'; `read` returns the text of a path, or null.
-export function createContext(entries, read) {
+const NO_FACTS = { lineEnds: () => null, ignored: () => [], ignores: () => false, target: () => null };
+const inModules = (path) => /(^|\/)node_modules\//.test(path);
+
+// What a check can see. `entries` are { path, kind, executable } with kind
+// 'file', 'symlink' or 'submodule'; `read` returns the text of a path, or null;
+// `facts` is what createFacts in git.js returns.
+export function createContext(entries, read, facts = NO_FACTS) {
   const paths = entries.map((entry) => entry.path);
   const files = new Map();
   const known = new Set();
   const opaque = new Set();
 
-  for (const { path, kind } of entries) {
-    if (kind === "file") files.set(path, new RepoFile(path, read));
+  for (const entry of entries) {
+    const { path, kind } = entry;
+    if (kind === "file") files.set(path, new RepoFile(entry, read, facts));
     else opaque.add(path);
     for (let end = path.length; end > 0; end = path.lastIndexOf("/", end - 1)) known.add(path.slice(0, end));
   }
 
   const parents = (path) => path.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"));
+
+  const ofKind = (wanted) =>
+    entries.filter(({ path, kind }) => kind === wanted && !inModules(path)).map(({ path }) => path);
 
   return {
     // Every tracked path, links and submodules included.
@@ -63,13 +81,26 @@ export function createContext(entries, read) {
     // If a file or folder is tracked. True for anything under a link or a
     // submodule, because its contents are not known.
     has: (path) => known.has(path) || parents(path).some((parent) => opaque.has(parent)),
+    // The symbolic links, as { path, target }. The target is null if unknown.
+    get links() {
+      return ofKind("symlink").map((path) => ({ path, target: facts.target(path) }));
+    },
+    // The paths of the submodules.
+    get submodules() {
+      return ofKind("submodule");
+    },
+    // The tracked paths that a .gitignore excludes.
+    get ignored() {
+      return facts.ignored();
+    },
+    // If a .gitignore excludes a path, tracked or not. True when in doubt.
+    ignores: (path) => facts.ignores(path),
     // The same context, with `files` limited to the ones a check cares about.
     only(globs) {
       const matches = matcher(globs);
-      const selected = [...files.values()].filter(
-        (file) => matches(file.path) && !/(^|\/)node_modules\//.test(file.path),
-      );
-      return { ...this, files: selected };
+      const selected = [...files.values()].filter(({ path }) => matches(path) && !inModules(path));
+      // Not a copy, which would ask git for everything at once.
+      return Object.create(this, { files: { value: selected, enumerable: true } });
     },
   };
 }

@@ -7,7 +7,7 @@ import { github } from "./formats/github.js";
 import { json } from "./formats/json.js";
 import { sarif } from "./formats/sarif.js";
 import { text } from "./formats/text.js";
-import { createReader, findRoot, trackedEntries } from "./git.js";
+import { createFacts, createReader, findRoot, trackedEntries } from "./git.js";
 import { reaches, runChecks, SEVERITIES } from "./run.js";
 
 const FORMATS = { text, json, github, sarif };
@@ -74,7 +74,7 @@ async function checkup(args, stdout, stderr) {
   const checks = all.filter(({ id }) =>
     values.only.length ? values.only.includes(id) : !config.off.includes(id),
   );
-  const context = createContext(trackedEntries(root), read);
+  const context = createContext(trackedEntries(root), read, createFacts(root));
   const { findings, failures } = runChecks(checks, context, config);
 
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;

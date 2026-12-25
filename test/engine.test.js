@@ -78,6 +78,29 @@ test("the context knows files, folders, links and submodules", () => {
   assert.equal(context.file("c.bin").text, "");
 });
 
+test("the context tells what git knows about each path", () => {
+  const context = contextOf(
+    { "run.sh": "x", "a.txt": "x" },
+    [
+      { path: "run.sh", executable: true, lineEnds: "crlf", ignored: true },
+      { path: "link", kind: "symlink", target: "a.txt" },
+      { path: "node_modules/link", kind: "symlink", target: "a.txt" },
+      { path: "module", kind: "submodule" },
+    ],
+    (path) => path === "dist",
+  ).only(["*.sh"]);
+  assert.deepEqual(
+    context.files.map(({ path, executable, lineEnds }) => [path, executable, lineEnds]),
+    [["run.sh", true, "crlf"]],
+  );
+  assert.equal(context.file("a.txt").executable, false);
+  assert.equal(context.file("a.txt").lineEnds, null);
+  assert.deepEqual(context.links, [{ path: "link", target: "a.txt" }]);
+  assert.deepEqual(context.submodules, ["module"]);
+  assert.deepEqual(context.ignored, ["run.sh"]);
+  assert.ok(context.ignores("dist") && !context.ignores("src"));
+});
+
 test("steps and triggers, however they are written", () => {
   const file = (text) => contextOf({ "a.yml": text }).file("a.yml");
   assert.deepEqual(triggers(file("on: push")), ["push"]);

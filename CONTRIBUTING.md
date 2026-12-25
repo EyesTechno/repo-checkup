@@ -40,8 +40,12 @@ The severity is one of these:
 - `file(path)`: any other tracked file, or undefined.
 - `has(path)`: if a file or folder is tracked.
 - `paths`: every tracked path.
+- `links`: the symbolic links, each with `path` and `target`.
+- `submodules`: the paths of the submodules.
+- `ignored`: the tracked paths that a `.gitignore` excludes.
+- `ignores(path)`: if a `.gitignore` excludes a path, tracked or not.
 
-A file has `path`, `text`, `lines`, `readable`, and `yaml` and `json`. Those two have:
+A file has `path`, `text`, `lines`, `readable`, `executable`, `lineEnds` (the ones git stored: `lf`, `crlf`, `mixed` or null), and `yaml` and `json`. Those two have:
 
 - `data`: the value, or null if it is not valid.
 - `errors`: what is not valid, each with `message` and `line`.
