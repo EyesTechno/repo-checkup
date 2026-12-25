@@ -2,22 +2,42 @@
 
 const blank = (text) => text.replace(/[^\n]/g, " ");
 
-// The same text with blocks of code and comments replaced by spaces.
-function withoutBlocks(text) {
-  let fence = null;
-  const lines = text.split("\n").map((line) => {
-    const mark = /^(?:\s|>|[-*+]\s|\d+[.)]\s)*(`{3,}|~{3,})(.*)/.exec(line);
-    if (fence) {
-      const closes = mark && mark[1].startsWith(fence) && !mark[2].trim();
-      if (closes) fence = null;
-      return blank(line);
+const FENCE = /^((?:\s|>|[-*+]\s|\d+[.)]\s)*)(`{3,}|~{3,})(.*)/;
+
+// The blocks of code between fences:
+// - fence: the mark that opens it, such as ```
+// - language: what comes after the mark, in lower case
+// - line and end: the lines of the marks; end is null if it is never closed
+// - lines: what is inside, as { text, line }
+// - nested: if it is in a list, in a quote or indented
+export function codeBlocks(text) {
+  const blocks = [];
+  let open = null;
+  text.split(/\r?\n/).forEach((content, i) => {
+    const line = i + 1;
+    const [, before, fence, after] = FENCE.exec(content) ?? [];
+    if (open) {
+      if (fence?.startsWith(open.block.fence) && !after.trim()) {
+        open.block.end = line;
+        open = null;
+      } else {
+        open.block.lines.push({ text: content, line });
+      }
+    } else if (fence && !after.includes("`")) {
+      const language = /[^\s{,]*/.exec(after.trim())[0].toLowerCase();
+      open = { block: { fence, language, line, end: null, lines: [], nested: before !== "" } };
+      blocks.push(open.block);
     }
-    if (mark && !mark[2].includes("`")) {
-      fence = mark[1];
-      return blank(line);
-    }
-    return line;
   });
+  return blocks;
+}
+
+// The same text with blocks of code and comments replaced by spaces.
+export function withoutBlocks(text) {
+  const lines = text.split("\n");
+  for (const { line, end } of codeBlocks(text)) {
+    for (let i = line - 1; i < (end ?? lines.length); i++) lines[i] = blank(lines[i]);
+  }
   return lines.join("\n").replace(/<!--[\s\S]*?(-->|$)/g, blank);
 }
 
