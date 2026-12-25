@@ -4,6 +4,7 @@ import { parseConfig } from "../src/config.js";
 import { matcher } from "../src/glob.js";
 import { isIgnored } from "../src/ignore.js";
 import { links } from "../src/markdown.js";
+import { satisfies } from "../src/package-helpers.js";
 import { reaches, runChecks } from "../src/run.js";
 import { steps, triggers } from "../src/workflow.js";
 import { parseJson, parseYaml } from "../src/yaml.js";
@@ -112,6 +113,46 @@ test("steps and triggers, however they are written", () => {
     [["runs", "steps", 0]],
   );
   assert.deepEqual(steps(file("jobs:\n  a:\n    steps: [null, text]\n  b: null\n")), []);
+});
+
+test("npm ranges", () => {
+  const inside = [
+    ["1.2.3", "1.2.3"],
+    ["1.2.3", "^1.0.0"],
+    ["0.2.5", "^0.2.3"],
+    ["0.0.3", "^0.0.3"],
+    ["1.2.3", "~1.2"],
+    ["1.9.0", "~1"],
+    ["1.2.3", "1.x"],
+    ["1.2.3", "1.2"],
+    ["1.2.3", "*"],
+    ["1.2.3", ""],
+    ["1.2.3", ">=1.0.0 <2.0.0"],
+    ["1.2.3", ">= 1.0.0"],
+    ["3.0.0", "^1.0.0 || ^3.0.0"],
+    ["1.0.0-beta.1", "1.0.0-beta.1"],
+  ];
+  const outside = [
+    ["1.2.3", "1.2.4"],
+    ["1.2.3", "^1.3.0"],
+    ["2.0.0", "^1.0.0"],
+    ["0.3.0", "^0.2.3"],
+    ["0.0.4", "^0.0.3"],
+    ["1.3.0", "~1.2.0"],
+    ["2.0.0", ">=1.0.0 <2.0.0"],
+    ["2.0.0", "^1.0.0 || ^3.0.0"],
+  ];
+  const unknown = [
+    ["1.2.3", "latest"],
+    ["1.2.3", "npm:other@^1.0.0"],
+    ["1.2.3", "1.0.0 - 2.0.0"],
+    ["1.2.3", "^2.0.0 || beta"],
+    ["2.0.0-beta.1", "^1.0.0"],
+    ["1.2.3", "github:a/b"],
+  ];
+  for (const [version, range] of inside) assert.equal(satisfies(version, range), true, range);
+  for (const [version, range] of outside) assert.equal(satisfies(version, range), false, range);
+  for (const [version, range] of unknown) assert.equal(satisfies(version, range), null, range);
 });
 
 test("links leave out code and comments", () => {
