@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/codeowners-problem.js";
+import { patternToRegExp } from "../../src/codeowners-helpers.js";
+import { findings, lines } from "../context.js";
+
+const files = { "src/a.js": "", "src/deep/b.js": "", "docs/a.md": "", "app/[id]/page.js": "" };
+const of = (text) => findings(check, { ...files, CODEOWNERS: text });
+
+test("owners that are not valid", () => {
+  for (const owner of ["ada", "@org/team/more", "@", "https://github.com/ada"]) {
+    const [{ message }] = of(`* @ada ${owner}\n`);
+    assert.ok(message.includes(`"${owner}"`), owner);
+  }
+});
+
+test("paths that are not valid", () => {
+  assert.match(of("!src/a.js @ada\n")[0].message, /"!"/);
+  assert.match(of("src/[ab].js @ada\n")[0].message, /"\[ \]"/);
+});
+
+test("paths that match nothing", () => {
+  assert.deepEqual(lines(check, { ...files, CODEOWNERS: "# Owners\n\nlib/ @ada\n*.go @ada\n" }), [3, 4]);
+  assert.match(of("/SRC/ @ada\n")[0].fix, /capital letters/);
+});
+
+test("lines that a later one replaces", () => {
+  const [{ line, message }, ...rest] = of("/docs/ @ada\n* @bob\n");
+  assert.equal(line, 1);
+  assert.match(message, /Line 2 covers every file/);
+  assert.deepEqual(rest, []);
+});
+
+test("a second file that nobody reads", () => {
+  const found = findings(check, {
+    ".github/CODEOWNERS": "* @ada",
+    CODEOWNERS: "* @bob",
+    "docs/CODEOWNERS": "",
+  });
+  assert.deepEqual(
+    found.map(({ file }) => file),
+    ["CODEOWNERS", "docs/CODEOWNERS"],
+  );
+});
+
+test("lines that are right", () => {
+  const text = [
+    "* @ada @org/some.team ada@example.com # everybody",
+    "/src/ @ada #comment",
+    "src/a.js",
+    "deep @ada",
+    "**/deep @ada",
+    "/docs/** @ada",
+    "/app/[id]/ @ada",
+    "/s*/deep/ @some_company",
+  ].join("\r\n");
+  assert.deepEqual(of(text), []);
+  assert.deepEqual(findings(check, { CODEOWNERS: "/lib/ @ada" }, [{ path: "lib", kind: "submodule" }]), []);
+  assert.deepEqual(findings(check, files), []);
+});
+
+test("patterns cover the same paths as on GitHub", () => {
+  const cases = [
+    ["*.js", ["a.js", "src/a.js"], ["a.jsx"]],
+    ["docs/*", ["docs/a.md"], ["docs/build/a.md", "src/docs/a.md"]],
+    ["apps/", ["apps/a", "src/apps/b/c"], ["apps"]],
+    ["/docs/", ["docs/a/b"], ["src/docs/a"]],
+    ["**/logs", ["logs/a", "build/logs/a", "a/b/logs"], ["logs2/a"]],
+    ["/apps/github", ["apps/github", "apps/github/a"], ["apps/github2"]],
+    ["src/**/a.js", ["src/a.js", "src/b/c/a.js"], ["a.js"]],
+    ["a?.js", ["ab.js"], ["a.js", "a/.js"]],
+    ["my\\ file.js", ["my file.js"], ["my"]],
+  ];
+  for (const [pattern, yes, no] of cases) {
+    for (const path of yes) assert.match(path, patternToRegExp(pattern), pattern);
+    for (const path of no) assert.doesNotMatch(path, patternToRegExp(pattern), pattern);
+  }
+});
