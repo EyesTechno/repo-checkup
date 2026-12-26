@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-Versions without quotes that change when YAML reads them as a number, such as `python-version: 3.10`. It looks at inputs whose name ends in `version`, and at values of the matrix whose name says that they are a version.
+Versions without quotes that change when YAML reads them as a number, such as `python-version: 3.10`. It looks at inputs and variables of `env` whose name ends in `version`, and at values of the matrix whose name says that they are a version.
 
 `20.0` is not reported, because `20` usually means the same. `3.0` is, but only for Ruby, where `3` is the newest 3.
 
