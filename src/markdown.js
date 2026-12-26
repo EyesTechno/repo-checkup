@@ -55,8 +55,8 @@ export function withoutCode(text) {
 }
 
 const LINKS = [
-  // [text](target) and ![text](target)
-  /\]\(\s*(<[^<>\n]*>|[^\s()<>]+(?:\([^\s()]*\)[^\s()]*)*)(?=\s*\)|\s+["'(])/g,
+  // [text](target) and ![text](target), but not \[text\](target)
+  /(?<!\\)\]\(\s*(<[^<>\n]*>|[^\s()<>]+(?:\([^\s()]*\)[^\s()]*)*)(?=\s*\)|\s+["'(])/g,
   // [name]: target, but not the footnote [^name]: text
   /^ {0,3}\[(?!\^)[^\]\n]+\]:\s*(<[^<>\n]*>|\S+)(?=[ \t\r]*$|[ \t]+["'(])/gm,
   // <img src="target"> and <a href="target">
