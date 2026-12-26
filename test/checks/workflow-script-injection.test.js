@@ -55,7 +55,7 @@ test("one finding for each place, with its line", () => {
     "          script: |",
     "            const a = 1",
     "            const b = `${{ github.event.issue.title }}`",
-    '      - run: echo "${{ github.head_ref }} ${{ github.head_ref }}"',
+    '      - run: echo "${{ github.head_ref }} ${{ github.event.issue.body }}"',
   ];
   assert.deepEqual(lines(check, { ".github/workflows/a.yml": steps.join("\n") }), [9, 10, 10]);
 });

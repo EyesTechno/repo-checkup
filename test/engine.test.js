@@ -230,6 +230,35 @@ test("the config is strict", () => {
   assert.throws(() => parse("off: ["), /line/);
 });
 
+test("steps shared with an alias are reported once", () => {
+  const text = [
+    "on: push",
+    "jobs:",
+    "  a:",
+    "    steps: &steps",
+    "      - run: date",
+    "  b:",
+    "    steps: *steps",
+  ];
+  const check = {
+    id: "a",
+    severity: "note",
+    files: ["**"],
+    run: ({ files: [file] }) =>
+      steps(file).map(({ path }) => ({
+        file: file.path,
+        line: file.yaml.line(path),
+        message: "m",
+        fix: "f",
+      })),
+  };
+  const { findings } = runChecks([check], contextOf({ "a.yml": text.join("\n") }));
+  assert.deepEqual(
+    findings.map(({ line }) => line),
+    [5],
+  );
+});
+
 test("findings are sorted, and a broken check does not hide the others", () => {
   const check = (id, run) => ({ id, severity: "warning", files: ["**"], run });
   const finding = (file, line) => ({ file, line, message: "m", fix: "f" });
