@@ -4,6 +4,13 @@ const blank = (text) => text.replace(/[^\n]/g, " ");
 
 const FENCE = /^((?:\s|>|[-*+]\s|\d+[.)]\s)*)(`{3,}|~{3,})(.*)/;
 
+// If a mark can close a block. One with 4 more spaces than the first is text.
+const closes = (open, before, fence, after) =>
+  fence.startsWith(open.fence) &&
+  !after.trim() &&
+  (open.before.includes(">") ? /^[\s>]*$/ : /^\s*$/).test(before) &&
+  before.length <= open.before.length + 3;
+
 // The blocks of code between fences:
 // - fence: the mark that opens it, such as ```
 // - language: what comes after the mark, in lower case
@@ -17,7 +24,7 @@ export function codeBlocks(text) {
     const line = i + 1;
     const [, before, fence, after] = FENCE.exec(content) ?? [];
     if (open) {
-      if (fence?.startsWith(open.block.fence) && !after.trim()) {
+      if (fence && closes(open, before, fence, after)) {
         open.block.end = line;
         open = null;
       } else {
@@ -25,7 +32,7 @@ export function codeBlocks(text) {
       }
     } else if (fence && !after.includes("`")) {
       const language = /[^\s{,]*/.exec(after.trim())[0].toLowerCase();
-      open = { block: { fence, language, line, end: null, lines: [], nested: before !== "" } };
+      open = { before, fence, block: { fence, language, line, end: null, lines: [], nested: before !== "" } };
       blocks.push(open.block);
     }
   });
