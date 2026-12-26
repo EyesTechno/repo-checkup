@@ -28,6 +28,9 @@ The aim is that every finding is worth fixing. If one is not, please [open an is
 | `--json` | The same as `--format json` |
 | `--fail-on <level>` | Exit with 1 from this severity up: `note`, `warning`, `error` (default) or `never` |
 | `--only <check>` | Run just this check; can be repeated |
+| `--changed <commit>` | Report only the files that changed since a commit or a branch, such as `origin/main` |
+
+With `--changed`, the checks still look at the whole repository. A change that breaks something in another file, such as a link to a file you delete, is not reported.
 
 The exit code is 0 if all is fine, 1 if there are problems and 2 if the checkup could not run.
 

@@ -7,7 +7,7 @@ import { github } from "./formats/github.js";
 import { json } from "./formats/json.js";
 import { sarif } from "./formats/sarif.js";
 import { text } from "./formats/text.js";
-import { createFacts, createReader, findRoot, trackedEntries } from "./git.js";
+import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "./git.js";
 import { reaches, runChecks, SEVERITIES } from "./run.js";
 
 const FORMATS = { text, json, github, sarif };
@@ -22,6 +22,7 @@ Checks the git repository in a folder, or in the current one.
   --fail-on <level>   exit with 1 from this severity up: note, warning, error
                       or never (default: error)
   --only <check>      run just this check; can be repeated
+  --changed <commit>  report only the files changed since a commit or branch
   --list              list the checks
   --version           show the version
   --help              show this help
@@ -34,6 +35,7 @@ const OPTIONS = {
   json: { type: "boolean" },
   "fail-on": { type: "string", default: "error" },
   only: { type: "string", multiple: true, default: [] },
+  changed: { type: "string" },
   list: { type: "boolean" },
   version: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -75,7 +77,8 @@ async function checkup(args, stdout, stderr) {
     values.only.length ? values.only.includes(id) : !config.off.includes(id),
   );
   const context = createContext(trackedEntries(root), read, createFacts(root));
-  const { findings, failures } = runChecks(checks, context, { ...config, ids });
+  const changed = values.changed === undefined ? undefined : changedPaths(root, values.changed);
+  const { findings, failures } = runChecks(checks, context, { ...config, ids, changed });
 
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;
   stdout.write(format({ findings, checks, files: context.paths.length, version, color }));

@@ -65,6 +65,38 @@ test("works from a folder inside the repository, and only sees tracked files", a
   ]);
 });
 
+test("only what changed since a commit", { skip: process.platform === "win32" }, async (t) => {
+  const link = (name) => `[a](${name}.md)`;
+  const files = { "README.md": link("a"), "docs/README.md": link("a"), ".github/README.md": link("a") };
+  const root = createRepo(t, { files: { ...files, "b.txt": "b", ".gitattributes": "* filter=x\n" } });
+  const commit = () =>
+    git(root, "-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "--quiet", "-am", "a");
+  commit();
+  git(root, "branch", "start");
+  writeFileSync(join(root, "README.md"), link("other"));
+  commit();
+  writeFileSync(join(root, ".github/README.md"), link("other"));
+  // Comparing a file with the same content would run this program.
+  git(root, "config", "filter.x.clean", `touch "${join(root, "ran")}"; cat`);
+  git(root, "config", "filter.x.required", "true");
+  writeFileSync(join(root, "b.txt"), "b");
+
+  const found = async (ref) => {
+    const { stdout } = await run(root, "--json", "--only", "readme-broken-link", "--changed", ref);
+    return summary(stdout).map((text) => text.split(":")[0]);
+  };
+  assert.deepEqual(await found("start"), [".github/README.md", "README.md"]);
+  assert.deepEqual(await found("HEAD"), [".github/README.md"]);
+  assert.ok(!existsSync(join(root, "ran")));
+
+  const { code, stderr } = await run(root, "--changed", "--nope");
+  assert.equal(code, 2);
+  const missing = await run(root, "--changed=nope");
+  assert.match(missing.stderr, /no commit called "nope"/);
+  assert.equal(missing.code, 2);
+  assert.ok(stderr);
+});
+
 test("mistakes exit with 2", async (t) => {
   const root = createRepo(t, { files: { ".repo-checkup.yml": "off: [nope]" } });
   const outside = mkdtempSync(join(tmpdir(), "repo-checkup-"));

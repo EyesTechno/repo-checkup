@@ -20,7 +20,9 @@ function commentsWith({ used, ran, ids, skipped }, context) {
 
 // Runs the checks and returns the findings, plus the checks that broke. `ids`
 // are the names of all the checks that exist, also the ones that do not run.
-export function runChecks(checks, context, { ignore = [], severity = {}, ids = checks.map(({ id }) => id) } = {}) {
+// With `changed`, a set of paths, only the findings in those files are returned.
+export function runChecks(checks, context, options = {}) {
+  const { ignore = [], severity = {}, ids = checks.map(({ id }) => id), changed } = options;
   const findings = [];
   const failures = [];
   const skipped = matcher(ignore);
@@ -46,6 +48,7 @@ export function runChecks(checks, context, { ignore = [], severity = {}, ids = c
         used.add(`${check.id} ${comment} ${file}`);
         continue;
       }
+      if (changed && !changed.has(file)) continue;
       findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix });
     }
   }
