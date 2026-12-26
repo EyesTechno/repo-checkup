@@ -18,7 +18,7 @@ Steps that use an action without the permissions that its docs ask for, when the
 | [`peter-evans/create-pull-request`](https://github.com/peter-evans/create-pull-request#token) | `contents`, `pull-requests` |
 | [`pypa/gh-action-pypi-publish`](https://github.com/pypa/gh-action-pypi-publish#trusted-publishing) without a password | `id-token` |
 
-Steps with another token are left out.
+Steps with another token are left out. `action-gh-release` [ignores the variable `GITHUB_TOKEN`](https://github.com/softprops/action-gh-release#environment-variables) from v2.5.3 on, so there only its input `token` counts.
 
 ## Why it matters
 

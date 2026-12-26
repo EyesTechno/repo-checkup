@@ -1,15 +1,32 @@
-import { parseUses } from "../src/workflow-uses-helpers.js";
+import { parseUses, versionOf } from "../src/workflow-uses-helpers.js";
 import { isObject, stepLists, WORKFLOWS } from "../src/workflow.js";
 
-const TOKENS = ["token", "github_token", "github-token", "repo-token", "personal_token", "deploy_key", "ssh-key"];
+const TOKENS = [
+  "token",
+  "github_token",
+  "github-token",
+  "repo-token",
+  "personal_token",
+  "deploy_key",
+  "ssh-key",
+];
+
+const isOwn = (value) =>
+  value === undefined || /^\s*\$\{\{\s*(github\.token|secrets\.GITHUB_TOKEN)\s*\}\}\s*$/i.test(value);
 
 // If the step uses another token, the permissions of the job do not matter.
 function ownToken(step) {
   const inputs = isObject(step.with) ? step.with : {};
-  const values = TOKENS.map((name) => inputs[name]).concat(isObject(step.env) ? step.env.GITHUB_TOKEN : undefined);
-  return values.every(
-    (value) => value === undefined || /^\s*\$\{\{\s*(github\.token|secrets\.GITHUB_TOKEN)\s*\}\}\s*$/i.test(value),
+  const values = TOKENS.map((name) => inputs[name]).concat(
+    isObject(step.env) ? step.env.GITHUB_TOKEN : undefined,
   );
+  return values.every(isOwn);
+}
+
+// From v2.5.3 on, action-gh-release only reads the variable if "token" is empty.
+function ignoresVariable({ uses }) {
+  const [major, minor = Infinity, patch = Infinity] = versionOf(parseUses(uses).ref) ?? [0];
+  return major > 2 || (major === 2 && (minor > 5 || (minor === 5 && patch >= 3)));
 }
 
 const CONTENTS = { needs: ["contents"], when: ownToken };
@@ -28,7 +45,10 @@ const ACTIONS = {
     when: (step) => ownToken(step) && !/^(never|false)$/.test(step.with?.upload ?? ""),
   },
   "github/codeql-action/upload-sarif": { needs: ["security-events"], when: ownToken },
-  "softprops/action-gh-release": CONTENTS,
+  "softprops/action-gh-release": {
+    needs: ["contents"],
+    when: (step) => (ignoresVariable(step) ? isOwn(step.with?.token) : ownToken(step)),
+  },
   "peaceiris/actions-gh-pages": {
     needs: ["contents"],
     when: (step) => ownToken(step) && !step.with?.external_repository,
