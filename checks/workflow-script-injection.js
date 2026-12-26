@@ -1,5 +1,5 @@
 import { isPrivate, scriptPath, untrustedValue } from "../src/workflow-untrusted-helpers.js";
-import { ACTIONS, steps, WORKFLOWS } from "../src/workflow.js";
+import { ACTIONS, stepLists, WORKFLOWS } from "../src/workflow.js";
 
 // The lines inside << 'END', where the shell changes nothing. JSON cannot close
 // it, because its texts have no line breaks.
@@ -8,11 +8,13 @@ function quotedLines(file, path) {
   return blocks.map(({ match, line }) => ({ first: line, last: line + match[0].split("\n").length - 1 }));
 }
 
-function checkScript(file, path) {
+function checkStep(file, owner, item) {
+  const path = scriptPath(item);
+  if (!path) return [];
   const quoted = quotedLines(file, path);
   return file.yaml
     .matches(path, /\$\{\{([\s\S]*?)\}\}/g)
-    .map(({ match, line }) => ({ line, text: match[1], value: untrustedValue(match[1], file) }))
+    .map(({ match, line }) => ({ line, text: match[1], value: untrustedValue(match[1], file, owner, item) }))
     .filter(({ value }) => value)
     .filter(
       ({ line, text }) =>
@@ -29,10 +31,7 @@ function checkScript(file, path) {
 
 function check(file) {
   if (isPrivate(file)) return [];
-  return steps(file)
-    .map(scriptPath)
-    .filter(Boolean)
-    .flatMap((path) => checkScript(file, path));
+  return stepLists(file).flatMap((owner) => owner.steps.flatMap((item) => checkStep(file, owner, item)));
 }
 
 export default {
