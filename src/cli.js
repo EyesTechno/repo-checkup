@@ -1,23 +1,25 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { loadChecks } from "./checks.js";
-import { CONFIG_FILE, parseConfig } from "./config.js";
-import { createContext } from "./context.js";
+import { checkup } from "./checkup.js";
+import { loadChecks, readDocs } from "./checks.js";
 import { github } from "./formats/github.js";
 import { json } from "./formats/json.js";
 import { sarif } from "./formats/sarif.js";
 import { summary } from "./formats/summary.js";
 import { text } from "./formats/text.js";
-import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "./git.js";
-import { reaches, runChecks, SEVERITIES } from "./run.js";
+import { findRoot } from "./git.js";
+import { reaches, SEVERITIES } from "./run.js";
 import { hideSecrets } from "./secret-helpers.js";
+import { version } from "./version.js";
 
 const FORMATS = { text, json, github, sarif };
 const LEVELS = [...SEVERITIES, "never"];
 
 const HELP = `Usage: repo-checkup [folder] [options]
+       repo-checkup mcp [folder...]
 
-Checks the git repository in a folder, or in the current one.
+Checks the git repository in a folder, or in the current one. With "mcp" first,
+it is an MCP server that can read the repositories in those folders.
 
   --format <name>     text, json, github or sarif (default: text)
   --json              the same as --format json
@@ -52,13 +54,20 @@ function oneOf(name, value, allowed) {
   return value;
 }
 
-async function checkup(args, stdout, stderr) {
+async function run(args, stdout, stderr) {
+  // Only as the first argument. For a folder with that name, write ./mcp.
+  if (args[0] === "mcp" && !args.includes("--help") && !args.includes("-h")) {
+    const { positionals } = parseArgs({ args: args.slice(1), options: {}, allowPositionals: true });
+    // Loaded here because nothing else needs it.
+    const { serve } = await import("./mcp.js");
+    await serve(positionals, stderr);
+    return 0;
+  }
   const { values, positionals } = parseArgs({ args, options: OPTIONS, allowPositionals: true });
   if (values.help) {
     stdout.write(HELP);
     return 0;
   }
-  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   if (values.version) {
     stdout.write(`${version}\n`);
     return 0;
@@ -72,8 +81,7 @@ async function checkup(args, stdout, stderr) {
 
   const ids = all.map(({ id }) => id);
   if (values.explain !== undefined) {
-    const id = oneOf("--explain", values.explain, ids);
-    stdout.write(readFileSync(new URL(`../docs/checks/${id}.md`, import.meta.url), "utf8"));
+    stdout.write(readDocs(oneOf("--explain", values.explain, ids)));
     return 0;
   }
 
@@ -83,17 +91,13 @@ async function checkup(args, stdout, stderr) {
   for (const id of values.only) oneOf("--only", id, ids);
 
   const root = findRoot(positionals[0] ?? ".");
-  const read = createReader(root);
-  const config = parseConfig(read(CONFIG_FILE), ids);
-  const checks = all.filter(({ id }) =>
-    values.only.length ? values.only.includes(id) : !config.off.includes(id),
-  );
-  const context = createContext(trackedEntries(root), read, createFacts(root));
-  const changed = values.changed === undefined ? undefined : changedPaths(root, values.changed);
-  const { findings, failures } = runChecks(checks, context, { ...config, ids, changed });
+  const { checks, files, findings, failures } = checkup(root, all, {
+    only: values.only,
+    since: values.changed,
+  });
 
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;
-  stdout.write(format({ findings, checks, files: context.paths.length, version, color }));
+  stdout.write(format({ findings, checks, files, version, color }));
   if (values.summary) appendFileSync(values.summary, summary({ findings, checks }));
   for (const { check, error } of failures)
     stderr.write(hideSecrets(`repo-checkup: ${check} failed: ${error.stack}\n`));
@@ -103,7 +107,7 @@ async function checkup(args, stdout, stderr) {
 
 export async function main(args, stdout, stderr) {
   try {
-    return await checkup(args, stdout, stderr);
+    return await run(args, stdout, stderr);
   } catch (error) {
     stderr.write(hideSecrets(`repo-checkup: ${error.message}\n`));
     return 2;
