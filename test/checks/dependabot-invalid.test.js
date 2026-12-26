@@ -46,5 +46,6 @@ test("configurations that work", () => {
   assert.deepEqual(at(entry("npm", "directory: ./web/"), { "web/package.json": "{}" }), []);
   assert.deepEqual(at(entry("docker", "directory: images"), { "images/Dockerfile.base": "" }), []);
   assert.deepEqual(at(entry("pip", "directory: /")), []);
+  assert.deepEqual(at(entry("npm", "directory: /new\n    target-branch: next")), []);
   assert.deepEqual(at(entry("docker", "directory: /", "multi-ecosystem-group: all")), []);
 });
