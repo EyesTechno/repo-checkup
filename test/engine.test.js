@@ -187,6 +187,13 @@ test("links leave out code and comments", () => {
   );
 });
 
+test("a file with many links takes seconds, not minutes", () => {
+  const start = Date.now();
+  const all = links("[a](b.md)\n".repeat(100_000));
+  assert.equal(all.at(-1).line, 100_000);
+  assert.ok(Date.now() - start < 10_000);
+});
+
 test("ignore comments", () => {
   const lines = [
     "a # repo-checkup-ignore: one-check",
