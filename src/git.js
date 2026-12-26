@@ -72,9 +72,19 @@ export function trackedEntries(root) {
 const withSep = (path) => (path.endsWith(sep) ? path : path + sep);
 const isInside = (root, path) => withSep(realpathSync(path)).startsWith(withSep(root));
 
+// The same for many folders. Each one takes a while, because every parent is looked up.
+function createInside(root) {
+  const known = new Map();
+  return (folder) => {
+    if (!known.has(folder)) known.set(folder, isInside(root, folder));
+    return known.get(folder);
+  };
+}
+
 // Reads a text file. Null if it is a link, leads outside the repository, or is
 // missing, binary or larger than 1 MB (20 MB for a lockfile of npm).
 export function createReader(root) {
+  const isFolderInside = createInside(root);
   return (path) => {
     const full = join(root, path);
     try {
@@ -82,7 +92,7 @@ export function createReader(root) {
       const max = LOCKFILE.test(path) ? 20 * MAX_BYTES : MAX_BYTES;
       if (!stat.isFile() || stat.size > max) return null;
       // A parent folder can be a link too.
-      if (!isInside(root, full)) return null;
+      if (!isFolderInside(dirname(full))) return null;
       const bytes = readFileSync(full);
       if (bytes.subarray(0, 8000).includes(0)) return null;
       return bytes.toString("utf8").replace(/^\uFEFF/, "");
@@ -176,14 +186,20 @@ function once(get) {
 // What else git knows about the paths. Each part is only asked for when a check
 // needs it, because in large repositories it takes time.
 export function createFacts(root) {
-  const lineEnds = once(() => {
-    const all = new Map();
-    for (const record of git(root, ["ls-files", "--eol", "-z"]).split("\0")) {
+  const lineEnds = new Map();
+  const asked = new Set();
+  // Git reads every file to answer, so it is asked only for the ones with the same
+  // ending, or the same name if there is none.
+  function findLineEnds(path) {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    const group = /^[\w.-]+$/.test(name) ? `:(glob)**/${name.replace(/^.+(?=\.)/, "*")}` : `:(literal)${path}`;
+    if (asked.has(group)) return;
+    asked.add(group);
+    for (const record of git(root, ["ls-files", "--eol", "-z", "--", group]).split("\0")) {
       const tab = record.indexOf("\t");
-      all.set(record.slice(tab + 1), LINE_ENDS[record.split(/\s/, 1)[0]] ?? null);
+      if (tab > 0) lineEnds.set(record.slice(tab + 1), LINE_ENDS[record.split(/\s/, 1)[0]] ?? null);
     }
-    return all;
-  });
+  }
   // Only the .gitignore files, not the settings or the system of whoever runs this.
   const rules = "--exclude-per-directory=.gitignore";
   const ignored = once(() =>
@@ -193,7 +209,10 @@ export function createFacts(root) {
   );
 
   return {
-    lineEnds: (path) => lineEnds().get(path) ?? null,
+    lineEnds(path) {
+      findLineEnds(path);
+      return lineEnds.get(path) ?? null;
+    },
     ignored,
     ignoreRules(paths) {
       if (!paths.length) return new Map();

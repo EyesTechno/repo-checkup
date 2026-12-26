@@ -10,8 +10,29 @@ const CLOSE = { source: ")" };
 
 const escape = (text) => text.replace(/[\\^$.|?*+()[\]{}]/g, "\\$&");
 
+// The longest text that every path has to contain. Texts between braces do not count.
+function neededText(parts) {
+  let depth = 0;
+  let longest = "";
+  let text = "";
+  for (const part of parts) {
+    if (part === OPEN) depth++;
+    if (part === CLOSE) depth--;
+    text = typeof part === "string" && depth === 0 ? text + part : "";
+    if (text.length > longest.length) longest = text;
+  }
+  return longest;
+}
+
 // The function that says if the parts cover a whole path.
 export function compile(parts) {
+  // Most paths can be left out in this way, which is much faster.
+  const needed = neededText(parts);
+  const covers = compileAll(parts);
+  return (path) => path.includes(needed) && covers(path);
+}
+
+function compileAll(parts) {
   // Each mark multiplies the ways that a regular expression can try, so *a*a*a*a*a*a*b
   // could take years. With two it is fast, and almost every pattern has less.
   const marks = parts.filter((part) => [NAME, PATH, FOLDERS, OPEN].includes(part));

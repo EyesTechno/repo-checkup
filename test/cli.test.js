@@ -291,6 +291,9 @@ test("git tells the mode, the line ends and what is ignored", (t) => {
   const facts = createFacts(findRoot(root));
   const ends = ["a.sh", "b.txt", "c.txt", "d.bin", "none"].map(facts.lineEnds);
   assert.deepEqual(ends, ["crlf", "mixed", "lf", null, null]);
+  const others = { "bin/run": "a\r\n", "sub/run": "a\n", "x/a [1].sh": "a\r\n", "x/é.sh": "a\r\n" };
+  const more = createFacts(findRoot(createRepo(t, { files: others })));
+  assert.deepEqual(Object.keys(others).map(more.lineEnds), ["crlf", "lf", "crlf", "crlf"]);
   assert.deepEqual(facts.ignored(), ["sub/log.txt"]);
   const rule = { file: ".gitignore", line: 1, pattern: "log.txt" };
   assert.deepEqual([...facts.ignoreRules(["sub/log.txt", "c.txt"])][0], ["sub/log.txt", rule]);
