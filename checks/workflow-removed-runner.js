@@ -1,5 +1,5 @@
 import { matrixParts, matrixValues } from "../src/workflow-matrix-helpers.js";
-import { isObject, jobs, WORKFLOWS } from "../src/workflow.js";
+import { isObject, isOff, jobs, WORKFLOWS } from "../src/workflow.js";
 
 const UBUNTU = "ubuntu-24.04 or ubuntu-latest";
 const WINDOWS = "windows-2022 or windows-latest";
@@ -50,6 +50,7 @@ function labels(owner, value, path) {
 function check(file) {
   const found = new Map();
   for (const owner of jobs(file)) {
+    if (isOff(owner.job)) continue;
     for (const { label, path } of labels(owner, owner.job["runs-on"], [...owner.path, "runs-on"])) {
       if (!removed(label)) continue;
       const [date, instead] = removed(label);

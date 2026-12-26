@@ -1,5 +1,5 @@
 import { parseUses, versionOf } from "../src/workflow-uses-helpers.js";
-import { isObject, stepLists, WORKFLOWS } from "../src/workflow.js";
+import { isObject, isOff, stepLists, WORKFLOWS } from "../src/workflow.js";
 
 const TOKENS = [
   "token",
@@ -69,13 +69,13 @@ function check(file) {
   return stepLists(file).flatMap(({ id, job, steps }) => {
     // Without any, they depend on the settings or on the workflow that calls this one.
     const permissions = job.permissions ?? top;
-    if (id === undefined || !(isObject(permissions) || permissions === "read-all")) return [];
+    if (id === undefined || isOff(job) || !(isObject(permissions) || permissions === "read-all")) return [];
     return steps.flatMap(({ step, path }) => {
       const uses = parseUses(step.uses);
       const name = uses?.kind === "remote" ? [uses.name, uses.path].filter(Boolean).join("/") : "";
       const { needs = [], when } = ACTIONS[name] ?? {};
       const missing = needs.filter((need) => permissions[need] !== "write");
-      if (!missing.length || !when(step)) return [];
+      if (!missing.length || isOff(step) || !when(step)) return [];
       const list = missing.map((need) => `"${need}: write"`).join(" and ");
       return {
         file: file.path,

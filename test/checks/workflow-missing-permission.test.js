@@ -59,3 +59,10 @@ test("the ones of the job replace the ones of the workflow", () => {
   assert.match(finding.message, /"id-token: write"/);
   assert.doesNotMatch(finding.message, /"pages: write"/);
 });
+
+test("jobs and steps that are turned off", () => {
+  const step = "actions/deploy-pages@v4";
+  assert.ok(!fails("{}", step, "        if: false\n"));
+  assert.ok(!fails("{}", step, "    if: ${{ false }}\n"));
+  assert.ok(fails("{}", step, "    if: always()\n"));
+});

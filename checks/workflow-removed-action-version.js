@@ -1,5 +1,5 @@
 import { parseUses, versionOf } from "../src/workflow-uses-helpers.js";
-import { ACTIONS, steps, WORKFLOWS } from "../src/workflow.js";
+import { ACTIONS, isOff, stepLists, WORKFLOWS } from "../src/workflow.js";
 
 const before = (first) => (version) => version[0] < first;
 
@@ -17,11 +17,12 @@ const REMOVED = {
 };
 
 function check(file) {
-  return steps(file).flatMap(({ step, path }) => {
+  const steps = stepLists(file).flatMap((owner) => (isOff(owner.job) ? [] : owner.steps));
+  return steps.flatMap(({ step, path }) => {
     const uses = parseUses(step.uses);
     const [fails, first] = REMOVED[uses?.name] ?? [];
     const version = fails && versionOf(uses.ref);
-    if (!version || !fails(version)) return [];
+    if (!version || !fails(version) || isOff(step)) return [];
     return {
       file: file.path,
       line: file.yaml.line([...path, "uses"]),

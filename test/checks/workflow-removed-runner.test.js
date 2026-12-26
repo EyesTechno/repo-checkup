@@ -99,3 +99,9 @@ test("the message says when and the fix what to use", () => {
   assert.match(finding.message, /macos-13 .*December 2025/);
   assert.match(finding.fix, /macos-15/);
 });
+
+test("jobs that are turned off", () => {
+  for (const off of ["false", "'false'", "${{ false }}"])
+    assert.deepEqual(at("  a:", `    if: ${off}`, "    runs-on: macos-13"), [], off);
+  assert.deepEqual(at("  a:", "    if: github.ref == 'false'", "    runs-on: macos-13"), [5]);
+});
