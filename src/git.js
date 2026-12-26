@@ -3,6 +3,8 @@ import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 
 const MAX_BYTES = 1024 * 1024;
+// npm needs one long file for all the dependencies, which are often thousands.
+const LOCKFILE = /(^|\/)(package-lock|npm-shrinkwrap)\.json$/;
 const KINDS = { 120000: "symlink", 160000: "submodule" };
 
 function git(path, args) {
@@ -51,13 +53,14 @@ const withSep = (path) => (path.endsWith(sep) ? path : path + sep);
 const isInside = (root, path) => withSep(realpathSync(path)).startsWith(withSep(root));
 
 // Reads a text file. Null if it is a link, leads outside the repository, or is
-// missing, binary or larger than 1 MB.
+// missing, binary or larger than 1 MB (20 MB for a lockfile of npm).
 export function createReader(root) {
   return (path) => {
     const full = join(root, path);
     try {
       const stat = lstatSync(full);
-      if (!stat.isFile() || stat.size > MAX_BYTES) return null;
+      const max = LOCKFILE.test(path) ? 20 * MAX_BYTES : MAX_BYTES;
+      if (!stat.isFile() || stat.size > max) return null;
       // A parent folder can be a link too.
       if (!isInside(root, full)) return null;
       const bytes = readFileSync(full);

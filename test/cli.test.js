@@ -175,6 +175,8 @@ test("binary, large and deleted files are not read", (t) => {
   rmSync(join(root, "gone.txt"));
   const read = createReader(findRoot(root));
   for (const { path } of trackedEntries(root)) assert.equal(read(path), null, path);
+  const lock = createRepo(t, { files: { "app/package-lock.json": " ".repeat(1024 * 1024 + 1) } });
+  assert.equal(createReader(findRoot(lock))("app/package-lock.json").length, 1024 * 1024 + 1);
 });
 
 test("programs named in the git config are not run", { skip: process.platform === "win32" }, async (t) => {
