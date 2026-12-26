@@ -8,7 +8,7 @@ Expressions such as `${{ github.event.issue.title }}` inside a `run` script or t
 
 Workflows that only start by hand or on a schedule are left out, because no stranger writes anything for them. So is `toJSON(...)` between `<< 'END'` and `END`, where the shell changes nothing.
 
-It does not follow a value through `env`, step outputs or inputs.
+It does not follow a value through step outputs or inputs. [workflow-indirect-injection](workflow-indirect-injection.md) follows it through `env`.
 
 ## Why it matters
 
