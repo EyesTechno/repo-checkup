@@ -14,6 +14,8 @@ test("conditions that are a text", () => {
     "${{ a }} && ${{ b }}",
     '"!${{ inputs.skip }}"',
     "github.actor != 'x' && ${{ inputs.run }}",
+    "github.ref == 'refs/heads/${{ inputs.branch }}'",
+    "contains('${{ inputs.names }}', 'a')",
   ]) {
     assert.ok(isTrue(condition), condition);
   }

@@ -4,9 +4,10 @@ import { ACTIONS, jobs, steps, WORKFLOWS } from "../src/workflow.js";
 function isText(condition) {
   if (typeof condition !== "string") return false;
   const text = condition.trim();
-  // Texts can have }} inside, so take them out first.
-  const bare = text.replace(/'(?:[^']|'')*'/g, "''");
-  return bare.includes("${{") && !/^\$\{\{(?:(?!\}\})[\s\S])*\}\}$/.test(bare);
+  if (!/\$\{\{[\s\S]*\}\}/.test(text)) return false;
+  // Texts inside of ${{ }} can have }} too, so take them out first.
+  const bare = text.startsWith("${{") ? text.replace(/'(?:[^']|'')*'/g, "''") : text;
+  return !/^\$\{\{(?:(?!\}\})[\s\S])*\}\}$/.test(bare);
 }
 
 function check(file) {
