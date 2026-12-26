@@ -98,3 +98,10 @@ test("says when a file is written as a folder", () => {
   assert.match(fix("/src/a*.js/ @ada"), /^Remove the \/ at the end/);
   assert.match(fix("/src/b*.js/ @ada"), /^Correct the path/);
 });
+
+test("names with * for files that a folder can have later", () => {
+  assert.deepEqual(of("/src/go.* @ada\nsrc/deep/*.go @ada\n"), []);
+  for (const line of ["/lib/go.* @ada", "/src/*.js/ @ada", "*.go @ada", "s*/no.js @ada", "src/no.js @ada"])
+    assert.equal(of(line).length, 1, line);
+  assert.match(of("/src/A*.js @ada")[0].fix, /capital letters/);
+});

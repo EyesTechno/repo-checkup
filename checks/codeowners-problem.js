@@ -8,6 +8,12 @@ const isOwner = (text) =>
 
 const hasRange = (pattern) => pattern.includes("[") && pattern.lastIndexOf("]") > pattern.indexOf("[");
 
+// A pattern such as src/go.* can be there for files that somebody may add to a folder that exists.
+function isForNewFiles(pattern, has) {
+  const [, folder, name] = /^\/?(.+)\/([^/]+)$/.exec(pattern) ?? [];
+  return name?.includes("*") && has(folder);
+}
+
 // `later` is the next rule that covers every file, if there is one.
 function problem({ pattern, owners }, later, { has, paths }) {
   const wrong = owners.find((owner) => !isOwner(owner));
@@ -33,11 +39,11 @@ function problem({ pattern, owners }, later, { has, paths }) {
       fix: `Move the line with ${later.pattern} to the top: the last one that covers a file counts.`,
     };
   }
-  const matches = covers(pattern);
-  if (!has(literal) && !paths.some(matches)) {
+  if (!has(literal) && !paths.some(covers(pattern))) {
     const inLowerCase = covers(pattern.toLowerCase());
     const similar = paths.some((path) => inLowerCase(path.toLowerCase()));
     const isFile = pattern.endsWith("/") && paths.some(covers(pattern.slice(0, -1)));
+    if (!similar && isForNewFiles(pattern, has)) return null;
     let fix = "Correct the path, or remove the line.";
     if (similar) fix = "Correct the capital letters, which count here.";
     else if (isFile) fix = "Remove the / at the end: with it, the path only covers folders, and this is a file.";
