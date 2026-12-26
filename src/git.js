@@ -100,8 +100,22 @@ export function changedPaths(root, ref) {
   } catch {
     // Without the whole history, compare with the commit itself.
   }
-  const compare = ["diff-index", "--name-only", "-z", "--ignore-submodules=dirty", start, "--"];
-  return new Set(git(root, [...withoutFilters(root), ...compare]).split("\0").filter(Boolean));
+  // Unlike "diff-index", "diff" leaves out files that only have another date (and
+  // may save the new date in the index, as "git status" does). It follows the settings of whoever runs it, so the ones that matter are set here.
+  const config = [...withoutFilters(root), "-c", "diff.autoRefreshIndex=true"];
+  const options = [
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-renames",
+    "--no-relative",
+    "--ignore-submodules=dirty",
+  ];
+  const compare = ["diff", "--name-only", "-z", ...options, start, "--"];
+  return new Set(
+    git(root, [...config, ...compare])
+      .split("\0")
+      .filter(Boolean),
+  );
 }
 
 const LINE_ENDS = { "i/lf": "lf", "i/crlf": "crlf", "i/mixed": "mixed" };

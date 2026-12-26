@@ -6,6 +6,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -97,6 +98,10 @@ test("only what changed since a commit", { skip: process.platform === "win32" },
   assert.deepEqual(await found("start"), [".github/README.md", "README.md"]);
   assert.deepEqual(await found("HEAD"), [".github/README.md"]);
   assert.ok(!existsSync(join(root, "ran")));
+
+  // A file with another date and the same content is not a change.
+  utimesSync(join(root, "docs/README.md"), new Date(0), new Date(0));
+  assert.deepEqual(await found("HEAD"), [".github/README.md"]);
 
   const { code, stderr } = await run(root, "--changed", "--nope");
   assert.equal(code, 2);
