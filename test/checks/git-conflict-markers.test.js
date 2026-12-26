@@ -34,3 +34,14 @@ test("tests and guides are left out", () => {
   assert.deepEqual(found("guide.md", `\`\`\`\n${conflict}\n\`\`\`\n`), []);
   assert.equal(found("guide.md", `Text\n\n${conflict}\n`)[0].line, 3);
 });
+
+test("blocks of code in AsciiDoc", () => {
+  const block = (mark, before = "") => `Title\n-----\n\nText\n${before}\n${mark}\nx\n${conflict}\n${mark}\n`;
+  assert.deepEqual(found("guide.adoc", block("----")), []);
+  assert.deepEqual(found("guide.adoc", block("----------").replaceAll("\n", "\r\n")), []);
+  assert.deepEqual(found("guide.asciidoc", block("....", "[listing]")), []);
+  assert.deepEqual(found("guide.adoc", block("----", "+")), []);
+  assert.equal(found("guide.adoc", `Title\n-----\n\n${conflict}\n`)[0].line, 4, "below a title");
+  assert.equal(found("guide.adoc", `\n----\na\n----\n\n${conflict}\n`)[0].line, 6, "after a block");
+  assert.equal(found("guide.txt", block("----")).length, 1);
+});
