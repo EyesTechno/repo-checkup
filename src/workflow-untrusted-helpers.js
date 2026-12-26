@@ -1,0 +1,82 @@
+import { isObject, triggers } from "./workflow.js";
+
+// Values that anyone who opens an issue or a pull request can choose.
+const UNTRUSTED = [
+  "github.head_ref",
+  "github.event.issue.title",
+  "github.event.issue.body",
+  "github.event.pull_request.title",
+  "github.event.pull_request.body",
+  "github.event.pull_request.head.ref",
+  "github.event.pull_request.head.label",
+  "github.event.pull_request.head.repo.default_branch",
+  "github.event.comment.body",
+  "github.event.review.body",
+  "github.event.review_comment.body",
+  "github.event.discussion.title",
+  "github.event.discussion.body",
+  "github.event.pages.*.page_name",
+  "github.event.commits.*.message",
+  "github.event.commits.*.author.name",
+  "github.event.commits.*.author.email",
+  "github.event.head_commit.message",
+  "github.event.head_commit.author.name",
+  "github.event.head_commit.author.email",
+  "github.event.workflow_run.head_branch",
+  "github.event.workflow_run.head_commit.message",
+  "github.event.workflow_run.head_commit.author.name",
+  "github.event.workflow_run.head_commit.author.email",
+];
+
+const REFERENCE = String.raw`github(?:\.[\w*-]+)+`;
+
+// Leaves only the parts of an expression whose text ends up in the script.
+export function printed(expression) {
+  return (
+    expression
+      .toLowerCase()
+      .replace(/\[\s*'([\w-]+)'\s*\]/g, ".$1")
+      .replace(/\[\s*(?:\d+|\*)\s*\]/g, ".*")
+      .replace(/'(?:[^']|'')*'/g, "''")
+      // These give true, false or a hash.
+      .replace(/\b(?:contains|startswith|endswith|hashfiles)\((?:[^()]|\([^()]*\))*\)/g, "''")
+      .replace(new RegExp(`${REFERENCE}\\s*(?:[=!]=|[<>]=?)`, "g"), "")
+      .replace(new RegExp(`(?:[=!]=|[<>]=?)\\s*${REFERENCE}`, "g"), "")
+  );
+}
+
+// The value in an expression that a stranger chooses and ends up in the text, or undefined.
+export function untrustedValue(expression) {
+  const text = printed(expression);
+  const whole = /\btojson\(\s*(github(?:\.[\w*-]+)*)\s*\)/.exec(text)?.[1];
+  if (whole && UNTRUSTED.some((value) => value.startsWith(`${whole}.`))) return whole;
+  return (text.match(new RegExp(REFERENCE, "g")) ?? []).find((value) => UNTRUSTED.includes(value));
+}
+
+// If only people with access can start a workflow, there is no text from strangers.
+export function isPrivate(file) {
+  const events = triggers(file);
+  return events.length > 0 && events.every((event) => ["schedule", "workflow_dispatch"].includes(event));
+}
+
+// The path of the script that a step runs, or null.
+export function scriptPath({ step, path }) {
+  if (typeof step.run === "string") return [...path, "run"];
+  const isScript = /^actions\/github-script@/i.test(step.uses ?? "");
+  return isScript && typeof step.with?.script === "string" ? [...path, "with", "script"] : null;
+}
+
+// The variables of a step whose text a stranger chooses, as a map from name to value.
+export function untrustedEnv(file, { job }, { step }) {
+  const found = new Map();
+  // The closest one wins.
+  for (const env of [file.yaml.data?.env, job.env, step.env]) {
+    for (const [name, text] of Object.entries(isObject(env) ? env : {})) {
+      const values = [...String(text).matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) =>
+        untrustedValue(match[1]),
+      );
+      found.set(name, values.find(Boolean));
+    }
+  }
+  return new Map([...found].filter(([, value]) => value));
+}
