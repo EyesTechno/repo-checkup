@@ -18,6 +18,8 @@ test("dependencies inside the repository", () => {
   assert.deepEqual(found({ dependencies: { a: "file:./a", b: "file:made-by-a-build" } }), []);
   assert.deepEqual(findings(check, { "app/package.json": '{ "dependencies": { "a": "file:../a" } }' }), []);
   assert.deepEqual(found({ dependencies: { a: "^1.0.0", b: "workspace:*" } }), []);
+  const made = { "packages/test-utils/sdk/package.json": '{ "dependencies": { "a": "file:/srv/a" } }' };
+  assert.deepEqual(findings(check, made), [], "packages made for tests");
   assert.deepEqual(found({ dependencies: { a: "./a", b: "owner/repo", c: "git+ssh://git@host/../a" } }), []);
 });
 

@@ -1,7 +1,7 @@
 import { SECRETS } from "../src/secret-helpers.js";
 
 function check(file) {
-  return SECRETS.filter(({ skip }) => !skip?.test(file.path)).flatMap(({ name, pattern, isReal }) =>
+  return SECRETS.filter(({ skip }) => !skip?.(file.path)).flatMap(({ name, pattern, isReal }) =>
     [...file.text.matchAll(pattern)]
       .filter((match) => isReal(match[1] ?? match[0]))
       .map((match) => ({
