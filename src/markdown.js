@@ -66,12 +66,17 @@ const LINKS = [
 // The targets of the links and images, as { target, line }.
 export function links(text) {
   const prose = withoutCode(text);
-  return LINKS.flatMap((pattern) =>
-    [...prose.matchAll(pattern)].map((match) => ({
-      target: match[1].replace(/^<(.*)>$/, "$1").trim(),
-      line: prose.slice(0, match.index + match[0].lastIndexOf(match[1])).split("\n").length,
-    })),
-  );
+  return LINKS.flatMap((pattern) => {
+    // The matches are in order, so each line is counted only once.
+    let line = 1;
+    let from = 0;
+    return [...prose.matchAll(pattern)].map((match) => {
+      const start = match.index + match[0].lastIndexOf(match[1]);
+      line += prose.slice(from, start).split("\n").length - 1;
+      from = start;
+      return { target: match[1].replace(/^<(.*)>$/, "$1").trim(), line };
+    });
+  });
 }
 
 const HEADINGS = [
