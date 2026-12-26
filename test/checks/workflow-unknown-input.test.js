@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/workflow-unknown-input.js";
+import { findings, lines } from "../context.js";
+
+const PATH = ".github/workflows/a.yml";
+const job = (...text) => ["jobs:", "  a:", "    steps:", ...text.map((line) => `      - run: ${line}`)];
+const at = (on, ...text) => lines(check, { [PATH]: [...on, ...job(...text)].join("\n") });
+
+test("inputs that a workflow does not have", () => {
+  const on = ["on:", "  workflow_dispatch:", "    inputs:", "      Version:", "        type: string"];
+  assert.deepEqual(at(on, "echo ${{ inputs.version }}", "echo ${{ inputs.verison }}"), [10]);
+  assert.deepEqual(at(on, "echo ${{ github.event.inputs.tag || inputs['tag'] }}"), [9]);
+  assert.deepEqual(at(["on: push"], "echo ${{ inputs.tag }}"), [5]);
+});
+
+test("inputs of any of its events", () => {
+  const on = [
+    "on:",
+    "  workflow_call:",
+    "    inputs:",
+    "      a: { type: string }",
+    "  workflow_dispatch:",
+    "    inputs:",
+    "      b:",
+  ];
+  assert.deepEqual(at(on, "echo ${{ inputs.a }} ${{ inputs.b }}"), []);
+});
+
+test("composite actions", () => {
+  const text = [
+    "inputs:",
+    "  a:",
+    "    description: x",
+    "runs:",
+    "  using: composite",
+    "  steps:",
+    "    - if: inputs.b == 'true'",
+    "      run: echo ${{ inputs.a }}",
+    "outputs:",
+    "  x:",
+    "    value: ${{ inputs.c }}",
+  ];
+  const found = findings(check, { "action.yml": text.join("\n") });
+  assert.deepEqual(
+    found.map(({ line }) => line),
+    [7, 11],
+  );
+  assert.match(found[0].message, /This action .*"b"/);
+  assert.match(found[0].fix, /: a\.$/);
+});
+
+test("text that only looks like one", () => {
+  assert.deepEqual(
+    at(["on: push"], "echo inputs.x ${{ 'inputs.x' }} ${{ matrix.inputs.x }} ${{ toJSON(inputs) }}"),
+    [],
+  );
+});
+
+test("files made by a program", () => {
+  const text = ["on: push", ...job("echo ${{ inputs.x }}")].join("\n");
+  assert.deepEqual(lines(check, { ".github/workflows/a.lock.yml": text }), []);
+});
