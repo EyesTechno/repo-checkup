@@ -1,6 +1,6 @@
 {
   "name": "repo-checkup",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Checks a local git repository, says what is wrong and how to fix it",
   "license": "MIT",
   "private": true,
