@@ -1,3 +1,4 @@
+import { isStepForBots } from "./workflow-bot-helpers.js";
 import { isObject, triggers } from "./workflow.js";
 
 // Values that anyone who opens an issue or a pull request can choose.
@@ -51,14 +52,18 @@ function hasHeadRef(file) {
   return !events.length || events.some((event) => /^(pull_request|workflow_call$)/.test(event));
 }
 
-// The value in an expression that a stranger chooses and ends up in the text, or undefined.
-export function untrustedValue(expression, file) {
+// What the author of a pull request chooses. Anyone can comment on it, so that is not here.
+const FROM_AUTHOR = /^github\.(?:head_ref$|event\.pull_request\.)/;
+
+// The value in an expression that a stranger chooses and ends up in the text of a step, or undefined.
+export function untrustedValue(expression, file, owner, item) {
   const text = printed(expression);
   const whole = /\btojson\(\s*(github(?:\.[\w*-]+)*)\s*\)/.exec(text)?.[1];
   if (whole && UNTRUSTED.some((value) => value.startsWith(`${whole}.`))) return whole;
-  return (text.match(new RegExp(REFERENCE, "g")) ?? []).find(
+  const found = (text.match(new RegExp(REFERENCE, "g")) ?? []).filter(
     (value) => UNTRUSTED.includes(value) && (value !== "github.head_ref" || hasHeadRef(file)),
   );
+  return found.find((value) => !(FROM_AUTHOR.test(value) && isStepForBots(file, owner, item)));
 }
 
 // If only people with access can start a workflow, there is no text from strangers.
@@ -75,13 +80,13 @@ export function scriptPath({ step, path }) {
 }
 
 // The variables of a step whose text a stranger chooses, as a map from name to value.
-export function untrustedEnv(file, { job }, { step }) {
+export function untrustedEnv(file, owner, item) {
   const found = new Map();
   // The closest one wins.
-  for (const env of [file.yaml.data?.env, job.env, step.env]) {
+  for (const env of [file.yaml.data?.env, owner.job.env, item.step.env]) {
     for (const [name, text] of Object.entries(isObject(env) ? env : {})) {
       const values = [...String(text).matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) =>
-        untrustedValue(match[1], file),
+        untrustedValue(match[1], file, owner, item),
       );
       found.set(name, values.find(Boolean));
     }

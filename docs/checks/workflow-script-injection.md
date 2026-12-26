@@ -8,6 +8,8 @@ Expressions such as `${{ github.event.issue.title }}` inside a `run` script or t
 
 Workflows that only start by hand or on a schedule are left out, because no stranger writes anything for them. So is `github.head_ref` when no event is about a pull request, because it is [empty](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context). So is `toJSON(...)` between `<< 'END'` and `END`, where the shell changes nothing.
 
+What the author of a pull request writes is left out when the step, its job or a job that it needs only runs for a bot, as with `if: github.event.pull_request.user.login == 'dependabot[bot]'`. Do not use `github.actor` for this: see [workflow-bot-actor](workflow-bot-actor.md).
+
 It does not follow a value through step outputs or inputs. [workflow-indirect-injection](workflow-indirect-injection.md) follows it through `env`.
 
 ## Why it matters

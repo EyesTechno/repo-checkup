@@ -9,6 +9,8 @@ Scripts that write text from strangers, taken from a variable, to one of the fil
 - `GITHUB_ENV`, with text that can have several lines: the body of an issue, a comment or a review, or the message of a commit
 - `GITHUB_PATH`, with any text
 
+The pull requests of a bot are left out, as in [workflow-script-injection](workflow-script-injection.md).
+
 ## Why it matters
 
 Each line of `GITHUB_ENV` is a variable. In a comment such as

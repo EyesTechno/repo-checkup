@@ -138,3 +138,60 @@ test("workflows that strangers cannot start", () => {
   assert.deepEqual(at("[schedule, issues]"), [5]);
   assert.deepEqual(at("workflow_call"), [5]);
 });
+
+const AUTHOR = "github.event.pull_request.user.login";
+const FROM_BOT = `${AUTHOR} == 'dependabot[bot]'`;
+
+// The lines found in a job that needs another one and pushes to the branch of the pull request.
+function push({ first = "true", second = "true", step = "true", value = "github.head_ref" }) {
+  const text = [
+    "on: pull_request",
+    "jobs:",
+    "  first:",
+    `    if: ${first}`,
+    "    steps: []",
+    "  second:",
+    "    needs: First",
+    `    if: ${second}`,
+    "    steps:",
+    `      - if: ${step}`,
+    `        run: git push origin \${{ ${value} }}`,
+  ];
+  return lines(check, { ".github/workflows/a.yml": text.join("\n") });
+}
+
+test("pull requests that only a bot can write", () => {
+  assert.deepEqual(push({ step: FROM_BOT }), []);
+  assert.deepEqual(push({ second: `\${{ ${FROM_BOT} && github.repository == 'a/b' }}` }), []);
+  assert.deepEqual(push({ first: `"'renovate[bot]' == ${AUTHOR}"` }), []);
+  assert.deepEqual(push({ first: FROM_BOT, value: "github.event.pull_request.title" }), []);
+});
+
+test("conditions that let others in", () => {
+  for (const condition of [
+    "github.actor == 'dependabot[bot]'",
+    `${AUTHOR} == 'ada'`,
+    `${AUTHOR} != 'dependabot[bot]'`,
+    `${FROM_BOT} || github.event_name == 'push'`,
+    `"!(${FROM_BOT})"`,
+    `\${{ ${FROM_BOT} }} && true`,
+  ]) {
+    assert.deepEqual(push({ second: condition }), [11], condition);
+  }
+  assert.deepEqual(push({ first: FROM_BOT, second: "always()" }), [11]);
+});
+
+test("anyone can comment on the pull request of a bot", () => {
+  assert.deepEqual(push({ step: FROM_BOT, value: "github.event.comment.body" }), [11]);
+  assert.deepEqual(push({ step: FROM_BOT, value: "github.head_ref || github.event.review.body" }), [11]);
+});
+
+test("jobs that need each other", () => {
+  assert.deepEqual(
+    lines(check, {
+      ".github/workflows/a.yml":
+        "on: pull_request\njobs:\n  a:\n    needs: [a]\n    steps:\n      - run: ${{ github.head_ref }}\n",
+    }),
+    [6],
+  );
+});
