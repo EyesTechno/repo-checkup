@@ -20,6 +20,10 @@ test("links to someone's computer, without showing the path", () => {
   }
 });
 
+test("a target that ends with a new line", () => {
+  assert.match(found("link", "a.md\n")[0].message, /ends with a new line/);
+});
+
 test("links that are fine", () => {
   assert.deepEqual(found("link", "a.md"), []);
   assert.deepEqual(found("link", "./docs/"), []);
