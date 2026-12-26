@@ -16,7 +16,7 @@ Readers get an error page or a missing picture. The usual reasons are a file tha
 
 ## How to fix it
 
-Correct the path, or add the file. A link to a website has to start with `https://`.
+Correct the path, or add the file. A link to a website has to start with `https://`. If a `.gitignore` excludes the file, as with `.env`, do not add it: write its name without a link.
 
 ## When to turn it off
 

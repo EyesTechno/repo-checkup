@@ -42,7 +42,7 @@ export function localLinks(file) {
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
 
 // What to do about a link to a path that is not there.
-function advice(file, { target, path }, { has, paths }) {
+function advice(file, { target, path }, { has, ignores, paths }) {
   const from = (other) => posix.relative(posix.dirname(file.path), other);
   if (target.includes("](")) return "There is a link inside another one: leave only the address between ( and ).";
   if (EMAIL.test(target)) return `Write it as "mailto:${target}", so that it is an email address.`;
@@ -53,6 +53,8 @@ function advice(file, { target, path }, { has, paths }) {
   if (top !== path && !top.startsWith(".") && has(top)) {
     return `Write it as "${from(top)}": the path starts in the folder of this file.`;
   }
+  // Often a file with passwords, such as .env, that must not be added.
+  if (ignores(path)) return "A .gitignore excludes the file, so only you have it: write its name without a link.";
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
 }
 

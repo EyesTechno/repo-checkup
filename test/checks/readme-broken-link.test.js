@@ -79,3 +79,10 @@ test("one finding for each folder that is not there", () => {
   const two = findings(check, { "README.md": "[a](api/a.md) [b](api/b.md)" });
   assert.match(two[0].message, /1 more link leads to it\.$/);
 });
+
+test("does not say to add a file that .gitignore excludes", () => {
+  const ignores = (path) => path === ".env";
+  const [ignored, other] = findings(check, { "README.md": "[a](./.env) [b](no.md)" }, [], ignores);
+  assert.match(ignored.fix, /without a link/);
+  assert.match(other.fix, /add the file to git/);
+});
