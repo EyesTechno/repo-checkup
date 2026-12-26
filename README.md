@@ -82,7 +82,7 @@ When a comment no longer hides anything, `unused-ignore` says so.
 
 - It never runs code from the repository, follows links out of it, uses the network or shows the value of a secret. `npx` and the action do use the network, to install it.
 - It only sees files tracked by git, as they are on disk now. It does not read the history, or the settings on GitHub.
-- It skips binary files, files over 1 MB and `node_modules`.
+- It skips binary files, `node_modules`, and files over 1 MB, or 20 MB for `package-lock.json`.
 - The repository's own config can turn checks off, so do not rely on it to judge code you do not trust. In that case, also run `npx` from another folder and pass the path, because npm reads the `.npmrc` of the current one.
 
 ## Other tools
