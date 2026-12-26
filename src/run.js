@@ -4,7 +4,7 @@ import { isIgnored } from "./ignore.js";
 export const SEVERITIES = ["note", "warning", "error"];
 
 // Runs the checks and returns the findings, plus the checks that broke.
-export function runChecks(checks, context, { ignore = [] } = {}) {
+export function runChecks(checks, context, { ignore = [], severity = {} } = {}) {
   const findings = [];
   const failures = [];
   const skipped = matcher(ignore);
@@ -17,10 +17,11 @@ export function runChecks(checks, context, { ignore = [] } = {}) {
       failures.push({ check: check.id, error });
       continue;
     }
+    const level = severity[check.id] ?? check.severity;
     for (const { file, line, message, fix } of found) {
       if (skipped(file)) continue;
       if (isIgnored(context.file(file)?.lines ?? [], line, check.id)) continue;
-      findings.push({ check: check.id, severity: check.severity, file, line: line ?? null, message, fix });
+      findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix });
     }
   }
 

@@ -44,6 +44,13 @@ test("the config turns off checks and ignores paths", async (t) => {
   assert.deepEqual(summary(only.stdout), [".github/workflows/broken.yml:8 workflow-syntax"]);
 });
 
+test("the config changes the level of a check", async (t) => {
+  const files = { "README.md": "[a](a.md)", ".repo-checkup.yml": "severity: { readme-broken-link: error }" };
+  const { code, stdout } = await run(createRepo(t, { files }), "--only", "readme-broken-link");
+  assert.match(stdout, /^error README.md:1/);
+  assert.equal(code, 1);
+});
+
 test("a comment ignores one finding", async (t) => {
   const text = "<!-- repo-checkup-ignore: readme-broken-link -->\n[a](a.md)\n\n[b](b.md)\n";
   const { stdout } = await run(createRepo(t, { files: { "README.md": text } }), "--json");

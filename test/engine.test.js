@@ -204,13 +204,21 @@ test("ignore comments", () => {
 
 test("the config is strict", () => {
   const parse = (text) => parseConfig(text, ["one-check"]);
-  assert.deepEqual(parse(null), { off: [], ignore: [] });
-  assert.deepEqual(parse("# nothing\n"), { off: [], ignore: [] });
-  assert.deepEqual(parse("off: [one-check]\nignore:\n  - a/**\n"), { off: ["one-check"], ignore: ["a/**"] });
+  assert.deepEqual(parse(null), { off: [], ignore: [], severity: {} });
+  assert.deepEqual(parse("# nothing\n"), { off: [], ignore: [], severity: {} });
+  assert.deepEqual(parse("off: [one-check]\nignore:\n  - a/**\n"), {
+    off: ["one-check"],
+    ignore: ["a/**"],
+    severity: {},
+  });
+  assert.deepEqual(parse("severity:\n  one-check: note\n").severity, { "one-check": "note" });
   assert.throws(() => parse("off: [other]"), /no check called "other"/);
   assert.throws(() => parse("of: []"), /unknown option "of"/);
   assert.throws(() => parse("off: one-check"), /must be a list/);
   assert.throws(() => parse("- a"), /expected/);
+  assert.throws(() => parse("severity: [one-check]"), /on each line/);
+  assert.throws(() => parse("severity: { one-check: high }"), /note, warning, error/);
+  assert.throws(() => parse("severity: { other: note }"), /no check called "other"/);
   assert.throws(() => parse("off: ["), /line/);
 });
 
