@@ -3,7 +3,8 @@ import test from "node:test";
 import check from "../../checks/workflow-removed-runner.js";
 import { findings, lines } from "../context.js";
 
-const at = (...text) => lines(check, { ".github/workflows/a.yml": ["on: push", "jobs:", ...text].join("\n") });
+const at = (...text) =>
+  lines(check, { ".github/workflows/a.yml": ["on: push", "jobs:", ...text].join("\n") });
 const runsOn = (value) => at("  a:", `    runs-on: ${value}`).length === 1;
 
 test("images that no longer exist", () => {
@@ -64,9 +65,31 @@ test("values of the matrix, with their line", () => {
   assert.deepEqual(at(...text), [9, 12, 21]);
 });
 
+test("other ways to use a value of the matrix", () => {
+  for (const [value, item] of [
+    ["${{ matrix['os'] }}", "ubuntu-20.04"],
+    ["ubuntu-${{ matrix.os }}", "20.04"],
+    ["macos-${{ matrix.os }}-large", "13"],
+  ]) {
+    const text = [
+      "  a:",
+      `    runs-on: ${value}`,
+      "    strategy:",
+      "      matrix:",
+      `        os: [${item}, other]`,
+    ];
+    assert.deepEqual(at(...text), [7], value);
+  }
+});
+
 test("a matrix that is not known", () => {
   assert.deepEqual(at("  a:", "    runs-on: ${{ matrix.os }}"), []);
-  const text = ["  a:", "    runs-on: ${{ matrix.os }}", "    strategy:", "      matrix: ${{ fromJSON(inputs.m) }}"];
+  const text = [
+    "  a:",
+    "    runs-on: ${{ matrix.os }}",
+    "    strategy:",
+    "      matrix: ${{ fromJSON(inputs.m) }}",
+  ];
   assert.deepEqual(at(...text), []);
 });
 
