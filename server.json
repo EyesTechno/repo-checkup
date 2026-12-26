@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.EyesTechno/repo-checkup",
+  "title": "repo-checkup",
+  "description": "Finds what is wrong in local git repositories, from workflows to README links, and how to fix it",
+  "version": "0.2.1",
+  "repository": {
+    "url": "https://github.com/EyesTechno/repo-checkup",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/EyesTechno/repo-checkup/releases/download/v0.2.1/repo-checkup.mcpb",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "valueHint": "folder",
+          "description": "Repository, or folder with repositories, that the server can read. The first one is checked if no other is asked for",
+          "format": "filepath",
+          "isRequired": true,
+          "isRepeated": true
+        }
+      ]
+    }
+  ]
+}
