@@ -45,6 +45,7 @@ If some findings of a check are worse than others, give them their own `severity
 - `links`: the symbolic links, each with `path` and `target`.
 - `submodules`: the paths of the submodules.
 - `ignored`: the tracked paths that a `.gitignore` excludes.
+- `ignoreRules(paths)`: a map from those paths to the rule that excludes them, as `file`, `line` and `pattern`.
 - `ignores(path)`: if a `.gitignore` excludes a path, tracked or not.
 
 A file has `path`, `text`, `lines`, `readable`, `executable`, `lineEnds` (the ones git stored: `lf`, `crlf`, `mixed` or null), and `yaml` and `json`. Those two have:
