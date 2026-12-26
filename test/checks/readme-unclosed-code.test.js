@@ -28,5 +28,6 @@ test("blocks that are right", () => {
     "far inside",
   );
   assert.deepEqual(of("```\n- ```\n> ```\n```\n\n```js\nc();\n```\n"), [], "in a list or quote inside");
+  assert.deepEqual(of('```py\ndef a():\n  """\n  ```py\n  a()\n  """\n```\n'), [], "an example in a comment");
   assert.deepEqual(of("```\nUse ```js to start\n```\n"), []);
 });
