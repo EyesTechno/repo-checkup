@@ -17,10 +17,16 @@ function problem({ data, errors, line }) {
   }
   const missing = ["on", "jobs"].find((key) => !data[key]);
   if (missing) {
+    // Often every job is in a comment, to turn the workflow off.
+    const isEmpty = Object.hasOwn(data, missing);
+    const problem = isEmpty ? `Nothing is inside "${missing}"` : `The workflow has no "${missing}"`;
     return {
       line: line([missing]),
-      message: `The workflow has no "${missing}", so GitHub rejects it.`,
-      fix: missing === "on" ? 'Say which events start it, for example "on: push".' : "Add at least one job.",
+      message: `${problem}, so GitHub rejects it.`,
+      fix:
+        missing === "on"
+          ? 'Say which events start it, for example "on: push".'
+          : "Add at least one job, or delete the file if it is not used.",
     };
   }
 }

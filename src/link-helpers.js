@@ -39,19 +39,30 @@ export function localLinks(file) {
     .filter(({ path }) => path !== null && path !== ".");
 }
 
+const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
+
+// What to do about a link to a path that is not there.
+function advice(file, { target, path }, { has, paths }) {
+  const from = (other) => posix.relative(posix.dirname(file.path), other);
+  if (EMAIL.test(target)) return `Write it as "mailto:${target}", so that it is an email address.`;
+  const similar = paths.find((other) => other.toLowerCase() === path.toLowerCase());
+  if (similar) return `Write it as "${from(similar)}": GitHub tells capital letters apart.`;
+  // Written as if the link started at the top.
+  const top = posix.normalize(decode(target.replace(/[?#].*$/s, ""))).replace(/^\/|\/$/g, "");
+  if (top !== path && has(top)) {
+    return `Write it as "${from(top)}": the path starts in the folder of this file.`;
+  }
+  return "Correct the path, or add the file to git. If it is a website, start it with https://.";
+}
+
 // The findings for links to files that are not there.
-export function brokenLinks(file, { has, paths }) {
+export function brokenLinks(file, context) {
   return localLinks(file)
-    .filter(({ path }) => !has(path))
-    .map(({ target, line, path }) => {
-      const similar = paths.find((other) => other.toLowerCase() === path.toLowerCase());
-      return {
-        file: file.path,
-        line,
-        message: `The link to "${target}" leads to a file that is not in the repository.`,
-        fix: similar
-          ? `Write it as "${similar}": GitHub tells capital letters apart.`
-          : "Correct the path, or add the file to git. If it is a website, start it with https://.",
-      };
-    });
+    .filter(({ path }) => !context.has(path))
+    .map((link) => ({
+      file: file.path,
+      line: link.line,
+      message: `The link to "${link.target}" leads to a file that is not in the repository.`,
+      fix: advice(file, link, context),
+    }));
 }
