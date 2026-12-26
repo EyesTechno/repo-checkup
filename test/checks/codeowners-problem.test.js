@@ -92,3 +92,9 @@ test("files made to take forever", { timeout: 20_000 }, () => {
   }
   assert.deepEqual(findings(check, { a: "", CODEOWNERS: "a\n".repeat(400_000) }), []);
 });
+
+test("says when a file is written as a folder", () => {
+  const fix = (line) => findings(check, { "src/a.test.js": "", CODEOWNERS: line })[0].fix;
+  assert.match(fix("/src/a*.js/ @ada"), /^Remove the \/ at the end/);
+  assert.match(fix("/src/b*.js/ @ada"), /^Correct the path/);
+});

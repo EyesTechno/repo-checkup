@@ -37,12 +37,11 @@ function problem({ pattern, owners }, later, { has, paths }) {
   if (!has(literal) && !paths.some(matches)) {
     const inLowerCase = covers(pattern.toLowerCase());
     const similar = paths.some((path) => inLowerCase(path.toLowerCase()));
-    return {
-      message: `No file in the repository matches "${pattern}", so nobody is asked to review.`,
-      fix: similar
-        ? "Correct the capital letters, which count here."
-        : "Correct the path, or remove the line.",
-    };
+    const isFile = pattern.endsWith("/") && paths.some(covers(pattern.slice(0, -1)));
+    let fix = "Correct the path, or remove the line.";
+    if (similar) fix = "Correct the capital letters, which count here.";
+    else if (isFile) fix = "Remove the / at the end: with it, the path only covers folders, and this is a file.";
+    return { message: `No file in the repository matches "${pattern}", so nobody is asked to review.`, fix };
   }
   return null;
 }
