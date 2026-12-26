@@ -14,15 +14,20 @@ function matrixVersions(owner) {
   );
 }
 
-const inputVersions = ({ step, path }) =>
-  isObject(step.with)
-    ? Object.entries(step.with)
-        .filter(([name]) => /(^|-)version$/i.test(name))
-        .map(([name, value]) => ({ value, path: [...path, "with", name], ruby: /ruby/i.test(name) }))
-    : [];
+// The versions in the "with" and the "env" of a workflow, a job or a step.
+const namedVersions = (owner, path) =>
+  ["with", "env"].flatMap((key) =>
+    Object.entries(isObject(owner?.[key]) ? owner[key] : {})
+      .filter(([name]) => /(^|[-_])version$/i.test(name))
+      .map(([name, value]) => ({ value, path: [...path, key, name], ruby: /ruby/i.test(name) })),
+  );
 
 function check(file) {
-  return [...jobs(file).flatMap(matrixVersions), ...steps(file).flatMap(inputVersions)]
+  return [
+    ...namedVersions(file.yaml.data, []),
+    ...jobs(file).flatMap((owner) => [...matrixVersions(owner), ...namedVersions(owner.job, owner.path)]),
+    ...steps(file).flatMap(({ step, path }) => namedVersions(step, path)),
+  ]
     .filter(({ value }) => typeof value === "number")
     .flatMap(({ value, path, ruby }) => {
       const [{ match, line } = {}] = file.yaml.matches(path, /^\d+\.\d+$/g);

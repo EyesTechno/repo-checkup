@@ -9,7 +9,12 @@ const step = (input) =>
   }).length === 1;
 
 test("inputs that lose their last zero", () => {
-  for (const input of ["python-version: 3.10", "go-version: 1.20", "node-version: 20.10", "ruby-version: 3.0"]) {
+  for (const input of [
+    "python-version: 3.10",
+    "go-version: 1.20",
+    "node-version: 20.10",
+    "ruby-version: 3.0",
+  ]) {
     assert.ok(step(input), input);
   }
 });
@@ -55,7 +60,30 @@ test("the matrix", () => {
   assert.match(found[0].fix, /"3\.10"/);
 });
 
+test("variables, and inputs of reusable workflows", () => {
+  const text = [
+    "on: push",
+    "env:",
+    "  PYTHON_VERSION: 3.10",
+    "  RATIO: 1.10",
+    "jobs:",
+    "  a:",
+    "    uses: ./.github/workflows/b.yml",
+    "    with:",
+    "      python-version: 3.10",
+    "  b:",
+    "    env: { GO_VERSION: 1.20 }",
+    "    steps:",
+    "      - run: date",
+    "        env:",
+    "          NODE_VERSION: 20.10",
+    '          PHP_VERSION: "8.10"',
+  ];
+  assert.deepEqual(lines(check, { ".github/workflows/a.yml": text.join("\n") }), [3, 9, 11, 15]);
+});
+
 test("composite actions", () => {
-  const text = "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        python-version: 3.10\n";
+  const text =
+    "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        python-version: 3.10\n";
   assert.deepEqual(lines(check, { "action.yml": text }), [6]);
 });
