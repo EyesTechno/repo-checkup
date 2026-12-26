@@ -15,7 +15,7 @@ export function ignoredBy(lines, line, id) {
 }
 
 // Every ignore comment of a file, as { id, line }.
-export function ignoreComments({ text, lines }) {
-  if (!text.includes("repo-checkup-ignore:")) return [];
-  return lines.flatMap((text, i) => (WRITTEN.test(text) ? ids(text).map((id) => ({ id, line: i + 1 })) : []));
+export function ignoreComments(file) {
+  if (!file.text.includes("repo-checkup-ignore:")) return [];
+  return file.lines.flatMap((text, i) => (WRITTEN.test(text) ? ids(text).map((id) => ({ id, line: i + 1 })) : []));
 }

@@ -1,9 +1,16 @@
-import { patternToRegExp, PLACES, rules } from "../src/codeowners-helpers.js";
+import { covers, PLACES, rules } from "../src/codeowners-helpers.js";
 
-const OWNER = /^(?:@[\w-]+(?:\/[\w.-]+)?|[^\s@]+@[^\s@]+\.[^\s@]+)$/;
+const NAME = /^@[\w-]+(?:\/[\w.-]+)?$/;
+const EMAIL = /^[^\s@]+@[^\s@]+$/;
+// With the dot inside EMAIL, a long text could take minutes.
+const isOwner = (text) =>
+  NAME.test(text) || (EMAIL.test(text) && text.split("@")[1].slice(1, -1).includes("."));
 
-function problem({ pattern, owners }, i, all, { has, paths }) {
-  const wrong = owners.find((owner) => !OWNER.test(owner));
+const hasRange = (pattern) => pattern.includes("[") && pattern.lastIndexOf("]") > pattern.indexOf("[");
+
+// `later` is the next rule that covers every file, if there is one.
+function problem({ pattern, owners }, later, { has, paths }) {
+  const wrong = owners.find((owner) => !isOwner(owner));
   if (wrong) {
     return {
       message: `"${wrong}" is not a valid owner, so GitHub skips this line.`,
@@ -11,7 +18,7 @@ function problem({ pattern, owners }, i, all, { has, paths }) {
     };
   }
   const literal = pattern.replace(/^\/|\/$/g, "").replace(/\\(.)/g, "$1");
-  if (pattern.startsWith("!") || (/\[.*\]/.test(pattern) && !has(literal))) {
+  if (pattern.startsWith("!") || (hasRange(pattern) && !has(literal))) {
     return {
       message: `CODEOWNERS does not accept ${pattern.startsWith("!") ? '"!"' : '"[ ]"'} in a path, so this line does nothing.`,
       fix: pattern.startsWith("!")
@@ -20,16 +27,16 @@ function problem({ pattern, owners }, i, all, { has, paths }) {
     };
   }
   // The last line that covers a file is the one that counts.
-  const later = all.slice(i + 1).find((rule) => rule.pattern === "*" || rule.pattern === "/**");
   if (later && pattern !== "*") {
     return {
       message: `Line ${later.line} covers every file and comes later, so this line has no effect.`,
       fix: `Move the line with ${later.pattern} to the top: the last one that covers a file counts.`,
     };
   }
-  const covers = patternToRegExp(pattern);
-  if (!has(literal) && !paths.some((path) => covers.test(path))) {
-    const similar = paths.some((path) => new RegExp(covers, "is").test(path));
+  const matches = covers(pattern);
+  if (!has(literal) && !paths.some(matches)) {
+    const inLowerCase = covers(pattern.toLowerCase());
+    const similar = paths.some((path) => inLowerCase(path.toLowerCase()));
     return {
       message: `No file in the repository matches "${pattern}", so nobody is asked to review.`,
       fix: similar
@@ -48,12 +55,15 @@ export default {
   run(context) {
     const [used, ...ignored] = PLACES.map((path) => context.file(path)).filter(Boolean);
     if (!used) return [];
-    const all = rules(used);
+    const found = [];
+    let later;
+    for (const rule of rules(used).reverse()) {
+      const wrong = problem(rule, later, context);
+      if (wrong) found.push({ file: used.path, line: rule.line, ...wrong });
+      if (rule.pattern === "*" || rule.pattern === "/**") later = rule;
+    }
     return [
-      ...all.flatMap((rule, i) => {
-        const found = problem(rule, i, all, context);
-        return found ? [{ file: used.path, line: rule.line, ...found }] : [];
-      }),
+      ...found,
       ...ignored.map(({ path }) => ({
         file: path,
         line: 1,

@@ -4,6 +4,7 @@ import { parseJson, parseYaml } from "./yaml.js";
 class RepoFile {
   #read;
   #content;
+  #lines;
   #yaml;
   #json;
   #facts;
@@ -31,7 +32,7 @@ class RepoFile {
   }
 
   get lines() {
-    return this.text.split(/\r?\n/);
+    return (this.#lines ??= this.text.split(/\r?\n/));
   }
 
   // The line ends that git stored, which can differ from the ones on disk: "lf",
@@ -68,7 +69,14 @@ export function createContext(entries, read, facts = NO_FACTS) {
     for (let end = path.length; end > 0; end = path.lastIndexOf("/", end - 1)) known.add(path.slice(0, end));
   }
 
-  const parents = (path) => path.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"));
+  // If a path is a link or a submodule, or is under one.
+  const longest = [...opaque].reduce((most, path) => Math.max(most, path.length), 0);
+  const isOpaque = (path) => {
+    for (let end = path.indexOf("/"); end >= 0 && end <= longest; end = path.indexOf("/", end + 1)) {
+      if (opaque.has(path.slice(0, end))) return true;
+    }
+    return opaque.has(path);
+  };
 
   const ofKind = (wanted) =>
     entries.filter(({ path, kind }) => kind === wanted && !inModules(path)).map(({ path }) => path);
@@ -80,7 +88,7 @@ export function createContext(entries, read, facts = NO_FACTS) {
     file: (path) => files.get(path),
     // If a file or folder is tracked. True for anything under a link or a
     // submodule, because its contents are not known.
-    has: (path) => known.has(path) || parents(path).some((parent) => opaque.has(parent)),
+    has: (path) => known.has(path) || isOpaque(path),
     // The symbolic links, as { path, target }. The target is null if unknown.
     get links() {
       return ofKind("symlink").map((path) => ({ path, target: facts.target(path) }));
