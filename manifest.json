@@ -1,0 +1,54 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "repo-checkup",
+  "display_name": "repo-checkup",
+  "version": "0.2.1",
+  "description": "Finds what is wrong in local git repositories, from workflows to README links, and how to fix it",
+  "long_description": "It checks GitHub Actions workflows, the README and the docs, packages, licenses, committed secrets and leftovers. It only reads the repositories in the folders that you choose, runs nothing from them and does not use the network. It needs git.",
+  "author": {
+    "name": "EyesTechno",
+    "url": "https://github.com/EyesTechno"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EyesTechno/repo-checkup.git"
+  },
+  "homepage": "https://github.com/EyesTechno/repo-checkup",
+  "documentation": "https://github.com/EyesTechno/repo-checkup#as-an-mcp-server",
+  "support": "https://github.com/EyesTechno/repo-checkup/issues",
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "bin/repo-checkup.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/bin/repo-checkup.js", "mcp", "${user_config.folders}"]
+    }
+  },
+  "tools": [
+    {
+      "name": "check_repository",
+      "description": "Finds problems in a local git repository, each with its file, line, severity and fix"
+    },
+    {
+      "name": "explain_check",
+      "description": "Says what a check finds, why it matters and how to fix it, or lists them all"
+    }
+  ],
+  "user_config": {
+    "folders": {
+      "type": "directory",
+      "title": "Folders",
+      "description": "Repositories, or folders with repositories, that the server can read. The first one is checked if no other is asked for",
+      "multiple": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=22.2"
+    }
+  }
+}
