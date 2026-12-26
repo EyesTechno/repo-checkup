@@ -2,7 +2,8 @@ import { satisfies, textEntries } from "../src/package-helpers.js";
 import { folderOf, isTest } from "../src/path-helpers.js";
 import { isObject } from "../src/workflow.js";
 
-const LISTS = ["dependencies", "devDependencies", "optionalDependencies"];
+// If a package is in several, npm uses the range of the last one here.
+const LISTS = ["dependencies", "optionalDependencies", "devDependencies"];
 
 const join = (...parts) => parts.filter(Boolean).join("/");
 
@@ -46,12 +47,15 @@ function check(lock, { file }) {
       const manifest = file(join(folder, from, "package.json"));
       const data = manifest?.json.data;
       if (!isObject(data)) return [];
-      const wrong = LISTS.flatMap((list) =>
-        textEntries(data[list]).map(([name, range]) => ({
+      const wanted = new Map(
+        LISTS.flatMap((list) => textEntries(data[list]).map(([name, range]) => [name, { list, range }])),
+      );
+      const wrong = [...wanted]
+        .map(([name, { list, range }]) => ({
           path: [list, name],
           text: problem(locked, from, name, range, hasOverrides),
-        })),
-      ).filter(({ text }) => text);
+        }))
+        .filter(({ text }) => text);
       if (!wrong.length) return [];
       const more = wrong.length > 1 ? `, and ${wrong.length - 1} more do not match` : "";
       return {

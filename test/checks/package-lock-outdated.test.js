@@ -32,6 +32,16 @@ test("npm accepts another range if the version is inside it", () => {
   assert.deepEqual(found({}, ms("2.1.3")), [], "a dependency that was removed");
 });
 
+test("a dependency in several lists", () => {
+  const [dependencies, devDependencies, optionalDependencies] = ["^3.0.0", "^2.0.0", "^1.0.0"].map((ms) => ({
+    ms,
+  }));
+  assert.deepEqual(found({ dependencies, devDependencies }, ms("2.1.3")), []);
+  assert.deepEqual(found({ dependencies, optionalDependencies }, ms("1.0.0")), []);
+  assert.deepEqual(found({ devDependencies, optionalDependencies }, ms("2.1.3")), []);
+  assert.equal(found({ dependencies, devDependencies }, ms("3.0.0")).length, 1);
+});
+
 test("what is not clear is left out", () => {
   assert.deepEqual(found({ dependencies: { ms: "latest" } }, ms("2.1.3")), []);
   assert.deepEqual(found({ dependencies: { ms: "3.0.0" }, overrides: { ms: "2.1.3" } }, ms("2.1.3")), []);
