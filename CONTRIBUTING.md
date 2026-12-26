@@ -68,6 +68,14 @@ If a file is missing, use the path where it should be and leave out `line`.
 
 If another tool already does it better and people would use that tool anyway, it does not need to be here.
 
+## Release a version
+
+1. Put the version in `package.json`, `package-lock.json`, `manifest.json` and `server.json`, also in its address, and in the examples of the README. `npm test` fails if one of the first four is different.
+2. Write what is new in `.github/release-notes/v<version>.md`. Without that file, the release lists the pull requests.
+3. When it is merged and the tests pass, push the tag `v<version>` on that commit. The `Release` workflow tries the bundle on each system, creates the release and publishes it to the [MCP Registry](https://registry.modelcontextprotocol.io).
+
+A published version cannot be changed or published again. To fix something, release another one.
+
 ## Before you open a pull request
 
 - `npm test` passes.
