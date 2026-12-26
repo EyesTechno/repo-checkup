@@ -111,6 +111,48 @@ test("only what changed since a commit", { skip: process.platform === "win32" },
   assert.ok(stderr);
 });
 
+test("a token used as a name is hidden in every format", async (t) => {
+  // Built here so that no scanner takes this file for a leak.
+  const text = "Zk3vQ9sLw7RtYp2XbN8mHc4JfD6gTaUeKo5iVx1B".repeat(2);
+  const tokens = [
+    ...["ghp", "npm"].map((name) => `${name}_${text.slice(0, 36)}`),
+    ["github", "pat", text.slice(0, 22), text.slice(0, 59)].join("_"),
+    `glpat-${text.slice(0, 20)}`,
+    ["xoxb", "2847561930", "5839201746", text.slice(0, 24)].join("-"),
+    ["sk", "live", text.slice(0, 24)].join("_"),
+  ];
+  for (const token of tokens) {
+    const root = createRepo(t, {
+      files: {
+        "README.md": `[a](${token}.md) [b](#${token})\n`,
+        "package.json": JSON.stringify({ scripts: { a: `npm run ${token}` } }),
+        [`docs/my_${token}/README.md`]: "[a](no.md)\n",
+        [`docs/${token}/.DS_Store`]: "",
+        ".github/workflows/a.yml": `on: push\njobs:\n  a:\n    needs: ${token}\n    steps: []\n`,
+      },
+    });
+    const file = join(root, "summary.md");
+    for (const format of ["text", "json", "github", "sarif"]) {
+      const { stdout, stderr } = await run(root, "--format", format, "--summary", file);
+      const all = `${stdout}${stderr}${readFileSync(file, "utf8")}`.replace(/&#(\d+);/g, (_, code) =>
+        String.fromCodePoint(code),
+      );
+      assert.ok(
+        !all.toLowerCase().includes(token.toLowerCase().slice(6, 26)),
+        `${format} ${token.slice(0, 4)}`,
+      );
+      assert.ok(stdout.includes(`docs/${token.slice(0, 4)}***/.DS_Store`), "the path is still clear");
+    }
+    const { stderr } = await run(root, "--only", token);
+    assert.ok(!stderr.includes(token));
+    git(root, "mv", "README.md", ".repo-checkup.yml");
+    writeFileSync(join(root, ".repo-checkup.yml"), `off: [${token}]\n`);
+    const broken = await run(root);
+    assert.equal(broken.code, 2);
+    assert.ok(!broken.stderr.includes(token));
+  }
+});
+
 test("the summary is added to a file", async (t) => {
   const root = createRepo(t, { files: { "README.md": "[a](a.md)" } });
   const file = join(root, "summary.md");
