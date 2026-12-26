@@ -69,6 +69,38 @@ export function createReader(root) {
   };
 }
 
+// The programs that the config of the repository names to convert files are
+// replaced by nothing, because comparing the files would run them.
+function withoutFilters(root) {
+  let names = [];
+  try {
+    const keys = git(root, ["config", "--null", "--name-only", "--get-regexp", "^filter\\."]);
+    names = keys.split("\0").filter(Boolean);
+  } catch (error) {
+    // 1 is "there are none".
+    if (error.status !== 1) throw error;
+  }
+  return names.flatMap((name) => ["-c", `${name}=${name.endsWith(".required") ? "false" : ""}`]);
+}
+
+// The paths that are different from a commit, also with changes that are not
+// committed yet. It starts from where the current branch and the commit split.
+export function changedPaths(root, ref) {
+  let start;
+  try {
+    start = git(root, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`]).trim();
+  } catch {
+    throw new Error(`there is no commit called "${ref}" here. In a workflow, fetch it first`);
+  }
+  try {
+    start = git(root, ["merge-base", start, "HEAD"]).trim();
+  } catch {
+    // Without the whole history, compare with the commit itself.
+  }
+  const compare = ["diff-index", "--name-only", "-z", "--ignore-submodules=dirty", start, "--"];
+  return new Set(git(root, [...withoutFilters(root), ...compare]).split("\0").filter(Boolean));
+}
+
 const LINE_ENDS = { "i/lf": "lf", "i/crlf": "crlf", "i/mixed": "mixed" };
 
 function once(get) {
