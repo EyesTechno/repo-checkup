@@ -14,6 +14,7 @@ test("schedules that GitHub rejects", () => {
     ["0 0 1 13 *", /month/],
     ["0 0 * * MONDAY", /day of the week/],
     ["*/0 * * * *", /minute/],
+    ["*/00 * * * *", /minute/],
     ["0 0 ? * 1", /day of the month/],
     ["0 0 L * *", /day of the month/],
     ["0 0 * * 1,", /day of the week/],
@@ -47,7 +48,8 @@ test("schedules that work", () => {
 });
 
 test("each one has its line, and other events are left alone", () => {
-  const text = "on:\n  push:\n  schedule:\n    - cron: 0 0 * * *\n    - timezone: Europe/Madrid\n      cron: 0 99 * * *\n";
+  const text =
+    "on:\n  push:\n  schedule:\n    - cron: 0 0 * * *\n    - timezone: Europe/Madrid\n      cron: 0 99 * * *\n";
   assert.deepEqual(lines(check, { ".github/workflows/a.yml": text }), [6]);
   assert.deepEqual(lines(check, { ".github/workflows/a.yml": "on: [push, schedule]\n" }), []);
 });
