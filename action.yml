@@ -26,4 +26,4 @@ runs:
       env:
         CHECKUP_PATH: ${{ inputs.path }}
         CHECKUP_FAIL_ON: ${{ inputs.fail-on }}
-      run: node "$GITHUB_ACTION_PATH/bin/repo-checkup.js" --format=github --fail-on="$CHECKUP_FAIL_ON" -- "$CHECKUP_PATH"
+      run: node "$GITHUB_ACTION_PATH/bin/repo-checkup.js" --format=github --summary="$GITHUB_STEP_SUMMARY" --fail-on="$CHECKUP_FAIL_ON" -- "$CHECKUP_PATH"

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadChecks } from "./checks.js";
 import { CONFIG_FILE, parseConfig } from "./config.js";
@@ -6,6 +6,7 @@ import { createContext } from "./context.js";
 import { github } from "./formats/github.js";
 import { json } from "./formats/json.js";
 import { sarif } from "./formats/sarif.js";
+import { summary } from "./formats/summary.js";
 import { text } from "./formats/text.js";
 import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "./git.js";
 import { reaches, runChecks, SEVERITIES } from "./run.js";
@@ -19,6 +20,7 @@ Checks the git repository in a folder, or in the current one.
 
   --format <name>     text, json, github or sarif (default: text)
   --json              the same as --format json
+  --summary <file>    also add a Markdown table to a file, for GitHub Actions
   --fail-on <level>   exit with 1 from this severity up: note, warning, error
                       or never (default: error)
   --only <check>      run just this check; can be repeated
@@ -34,6 +36,7 @@ Exit codes: 0 fine, 1 problems found, 2 the checkup could not run.
 const OPTIONS = {
   format: { type: "string", default: "text" },
   json: { type: "boolean" },
+  summary: { type: "string" },
   "fail-on": { type: "string", default: "error" },
   only: { type: "string", multiple: true, default: [] },
   changed: { type: "string" },
@@ -90,6 +93,7 @@ async function checkup(args, stdout, stderr) {
 
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;
   stdout.write(format({ findings, checks, files: context.paths.length, version, color }));
+  if (values.summary) appendFileSync(values.summary, summary({ findings, checks }));
   for (const { check, error } of failures) stderr.write(`repo-checkup: ${check} failed: ${error.stack}\n`);
   if (failures.length) return 2;
   return reaches(findings, level) ? 1 : 0;
