@@ -1,5 +1,6 @@
 import { PACKAGES, packages, textEntries } from "../src/package-helpers.js";
 import { resolveFrom } from "../src/path-helpers.js";
+import { isObject } from "../src/workflow.js";
 
 // Only scripts that run in the folder of the package.
 const MOVES = /(^|[\s;&|"'(])(cd|pushd|docker|ssh)\s/;
@@ -34,14 +35,30 @@ const run = (data) =>
         })),
     );
 
-function check({ file, data, folder }, { has, ignores }) {
-  return [...named(data), ...run(data)].flatMap(({ path, target, message }) => {
-    const full = resolveFrom(folder, target);
-    // Out of the repository, in a dependency, or made by a build.
-    if (!full || /(^|\/)node_modules\//.test(full)) return [];
-    const typed = full.replace(/js$/, "ts");
-    if ([full, `${full}.js`, `${full}/index.js`, typed].some(has)) return [];
-    if (BUILT.test(target) || ignores(full)) return [];
+// Every path in "exports", also inside its conditions.
+const exported = (value) =>
+  typeof value === "string" ? [value] : isObject(value) ? Object.values(value).flatMap(exported) : [];
+
+// If a file is not there and nothing says that a build makes it.
+function isMissing(target, folder, { has, ignores }) {
+  const full = resolveFrom(folder, target);
+  // Out of the repository or in a dependency.
+  if (!full || /(^|\/)node_modules\//.test(full)) return false;
+  const typed = full.replace(/js$/, "ts");
+  if ([full, `${full}.js`, `${full}/index.js`, typed].some(has)) return false;
+  return !BUILT.test(target) && !ignores(full);
+}
+
+// Some projects build the package in another folder, and copy package.json there. Then
+// "exports" names files that are not next to it either.
+const isBuiltElsewhere = ({ data, folder }, context) =>
+  exported(data.exports).some((target) => !target.includes("*") && isMissing(target, folder, context));
+
+function check(item, context) {
+  const { file, data, folder } = item;
+  const bins = isBuiltElsewhere(item, context) ? [] : named(data);
+  return [...bins, ...run(data)].flatMap(({ path, target, message }) => {
+    if (!isMissing(target, folder, context)) return [];
     return {
       file: file.path,
       line: file.json.line(path),

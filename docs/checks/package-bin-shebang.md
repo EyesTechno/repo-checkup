@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-JavaScript files in `bin` of a `package.json` that do not start with `#!`. Packages for tests, examples and templates are left out.
+JavaScript files in `bin` of a `package.json` that do not start with `#!`. Packages for tests, examples and templates are left out, and so are private packages in a project that uses pnpm or a modern Yarn, which start these files with Node.js anyway.
 
 ## Why it matters
 
