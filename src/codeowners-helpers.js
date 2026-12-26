@@ -1,4 +1,5 @@
 // Helpers for checks about CODEOWNERS.
+import { compile, FOLDERS, NAME, ONE, PATH } from "./glob.js";
 
 // The places where GitHub looks for the file, in order. It uses the first one.
 export const PLACES = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
@@ -13,23 +14,22 @@ export function rules(file) {
   });
 }
 
-const escape = (text) => text.replace(/[\\^$.|+()[\]{}]/g, "\\$&");
-
-// A regular expression for the paths a pattern covers. The rules are those of
+// A function that says if a pattern covers a path. The rules are those of
 // .gitignore, but docs/* does not cover the folders inside docs.
-export function patternToRegExp(pattern) {
+export function covers(pattern) {
   const anchored = pattern.replace(/\/$/, "").includes("/");
-  const parts = pattern
-    .replace(/^\//, "")
-    .replace(/\\(.)/g, "$1")
-    .split(/(\*\*\/|\/\*\*$|\*+|\?)/)
-    .map((part) => {
-      if (part === "**/") return "(?:.*/)?";
-      if (part === "/**") return "/.*";
-      if (part.startsWith("*")) return "[^/]*";
-      return part === "?" ? "[^/]" : escape(part);
-    })
-    .join("");
-  const ending = pattern.endsWith("/") ? ".*" : /\/\*$/.test(pattern) ? "" : "(?:/.*)?";
-  return new RegExp(`^${anchored ? "" : "(?:.*/)?"}${parts}${ending}$`, "s");
+  const parts = [];
+  for (const [part] of pattern.replace(/^\//, "").matchAll(/(?:\*\*\/)+|\/\*\*$|\*+|\?|\\.|[^]/g)) {
+    if (part.startsWith("**/")) parts.push(FOLDERS);
+    else if (part === "/**") parts.push("/", PATH);
+    else if (part.startsWith("*")) parts.push(NAME);
+    else if (part === "?") parts.push(ONE);
+    else parts.push(part.length > 1 ? part[1] : part);
+  }
+  const start = anchored ? [] : [FOLDERS];
+  const itself = compile([...start, ...parts]);
+  if (pattern.endsWith("/")) return compile([...start, ...parts, PATH]);
+  if (/\/\*$/.test(pattern)) return itself;
+  const inside = compile([...start, ...parts, "/", PATH]);
+  return (path) => itself(path) || inside(path);
 }

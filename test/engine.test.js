@@ -24,6 +24,25 @@ test("globs", () => {
   assert.ok(!match("a.js", "abjs"));
 });
 
+test("both ways to read a glob agree", () => {
+  const globs = ["**/a.{yml,yaml}", "a/*", "a/**", "?.b", "**/a/**", "{a,b/}c", "a{b", "*.b", "a**b", "{a,{b,c}/}*"];
+  const paths = ["a.yml", "a/b", "a/b/c", "x.b", "/.b", "a", "c/a/d", "b/c", "ab", "a/x/b", "c/a.yaml", ""];
+  for (const glob of globs) {
+    for (const path of paths) {
+      // The empty groups change nothing, but make it too long for a regular expression.
+      assert.equal(matcher([`{,}{,}{,}${glob}`])(path), matcher([glob])(path), `${glob} ${path}`);
+    }
+  }
+});
+
+test("a glob cannot take forever", { timeout: 20_000 }, () => {
+  const long = "a".repeat(200);
+  assert.ok(!matcher([`${"*a".repeat(20)}b`])(long));
+  assert.ok(matcher(["*a".repeat(20)])(long));
+  assert.ok(!matcher(["{a,a}".repeat(40)])(long));
+  assert.ok(!matcher(["a".repeat(900_000)])(long));
+});
+
 test("YAML values keep their lines", () => {
   const yaml = parseYaml(
     'a:\n  - run: |\n      one\n      ${{ two }}\n  - &x\n    run: "${{ three }}"\n  - *x\n',

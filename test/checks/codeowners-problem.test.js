@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import check from "../../checks/codeowners-problem.js";
-import { patternToRegExp } from "../../src/codeowners-helpers.js";
+import { covers } from "../../src/codeowners-helpers.js";
 import { findings, lines } from "../context.js";
 
 const files = { "src/a.js": "", "src/deep/b.js": "", "docs/a.md": "", "app/[id]/page.js": "" };
@@ -70,9 +70,25 @@ test("patterns cover the same paths as on GitHub", () => {
     ["src/**/a.js", ["src/a.js", "src/b/c/a.js"], ["a.js"]],
     ["a?.js", ["ab.js"], ["a.js", "a/.js"]],
     ["my\\ file.js", ["my file.js"], ["my"]],
+    ["a\\*.js", ["a*.js"], ["ab.js"]],
   ];
   for (const [pattern, yes, no] of cases) {
-    for (const path of yes) assert.match(path, patternToRegExp(pattern), pattern);
-    for (const path of no) assert.doesNotMatch(path, patternToRegExp(pattern), pattern);
+    for (const path of yes) assert.ok(covers(pattern)(path), pattern);
+    for (const path of no) assert.ok(!covers(pattern)(path), pattern);
   }
+});
+
+test("files made to take forever", { timeout: 20_000 }, () => {
+  const long = { [`${"a".repeat(200)}`]: "", [`${"a/".repeat(100)}b`]: "" };
+  for (const line of [
+    `${"*a".repeat(20)}b @ada`,
+    `${"**/a/".repeat(20)}c @ada`,
+    `${"a".repeat(900_000)} @ada`,
+    `${"**/*".repeat(200_000)}z @ada`,
+    `${"[".repeat(900_000)} @ada`,
+    `a ada@${".".repeat(900_000)}@`,
+  ]) {
+    assert.equal(findings(check, { ...long, CODEOWNERS: line }).length, 1, line.slice(0, 10));
+  }
+  assert.deepEqual(findings(check, { a: "", CODEOWNERS: "a\n".repeat(400_000) }), []);
 });
