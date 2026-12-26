@@ -12,7 +12,10 @@ function inputsOf({ runs, inputs, on }) {
 // The name as the file writes it, because expressions are read in lower case.
 const written = (name, text) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`, "i").exec(text)?.[0] ?? name;
 
-function describe(name, { data, names, hasDefault }) {
+// The name of a workflow, a job or a step. It is only shown, so an empty input breaks nothing.
+const TITLE = /^(?:run-)?name$|^jobs\/[^/]+\/name$|\/(?:steps|parallel)\/\d+\/name$/;
+
+function describe(name, { data, names, hasDefault, inTitle }) {
   const what = isObject(data.runs) ? "action" : "workflow";
   const start = `This ${what} has no input called "${name}", so`;
   if (hasDefault) {
@@ -23,6 +26,7 @@ function describe(name, { data, names, hasDefault }) {
     };
   }
   const message = `${start} inputs.${name} is always empty.`;
+  if (inTitle) return { severity: "note", message, fix: 'Add it to "inputs", or remove it from the name.' };
   const secrets = Object.keys(data.on?.workflow_call?.secrets ?? {});
   if (secrets.some((secret) => secret.toLowerCase() === name.toLowerCase())) {
     return {
@@ -45,14 +49,15 @@ function check(file) {
   const known = new Set(names.map((name) => name.toLowerCase()));
 
   const found = new Map();
-  for (const { text, line } of expressions(file, data, [])) {
+  for (const { text, line, path } of expressions(file, data, [])) {
     const expression = normalize(text);
     for (const { 0: whole, 1: name, index } of expression.matchAll(INPUT)) {
       const key = `${line} ${name}`;
       const hasDefault = /^\s*\|\|/.test(expression.slice(index + whole.length));
       // Without a value to use instead it is worse, so that one stays.
       if (known.has(name) || (hasDefault && found.has(key))) continue;
-      found.set(key, { file: file.path, line, ...describe(written(name, text), { data, names, hasDefault }) });
+      const use = { data, names, hasDefault, inTitle: TITLE.test(path.join("/")) };
+      found.set(key, { file: file.path, line, ...describe(written(name, text), use) });
     }
   }
   return [...found.values()];
