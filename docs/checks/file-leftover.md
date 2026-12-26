@@ -8,7 +8,7 @@ Tracked files that a system or a tool leaves behind:
 
 - `.DS_Store`, `Thumbs.db` and `desktop.ini`,
 - `.name.swp` and `.name.swo`, from Vim,
-- `*.orig` and `*.rej`, from merges and patches,
+- `*.orig` and `*.rej`, from merges and patches, except `Cargo.toml.orig`, which [Cargo adds](https://doc.rust-lang.org/cargo/commands/cargo-package.html) to every package,
 - `*.pyc` and `*.pyo`, from Python.
 
 There is one finding for each kind and folder. In folders for tests, only the first two names are reported.
