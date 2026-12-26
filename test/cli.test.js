@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createFacts, createReader, findRoot, trackedEntries } from "../src/git.js";
+import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "../src/git.js";
 import { parseYaml } from "../src/yaml.js";
 import { createRepo, git, run } from "./repo.js";
 
@@ -109,6 +109,27 @@ test("only what changed since a commit", { skip: process.platform === "win32" },
   assert.match(missing.stderr, /no commit called "nope"/);
   assert.equal(missing.code, 2);
   assert.ok(stderr);
+});
+
+test("comparing with a commit runs and changes nothing", async (t) => {
+  const root = createRepo(t, { files: { "a.txt": "a", "b.txt": "b", ".gitattributes": "* filter=x=y\n" } });
+  git(root, "-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "--quiet", "-m", "a");
+  const ran = join(root, "ran").replaceAll("\\", "/");
+  const hook = join(root, ".git", "hooks", "post-index-change");
+  mkdirSync(join(root, ".git", "hooks"), { recursive: true });
+  writeFileSync(hook, `#!/bin/sh\ntouch "${ran}"\n`, { mode: 0o755 });
+  // With "-c", the name of this filter would be cut at the "=".
+  git(root, "config", "filter.x=y.clean", `touch "${ran}"; cat`);
+  git(root, "config", "filter.x=y.required", "true");
+  utimesSync(join(root, "a.txt"), new Date(0), new Date(0));
+  // The same size and the same second, as when a program edits it right after git.
+  writeFileSync(join(root, "b.txt"), "c");
+
+  const index = join(root, ".git", "index");
+  const before = readFileSync(index);
+  assert.deepEqual([...changedPaths(findRoot(root), "HEAD")], ["b.txt"]);
+  assert.ok(!existsSync(ran), "no program was run");
+  assert.ok(readFileSync(index).equals(before), "the index is the same");
 });
 
 test("a token used as a name is hidden in every format", async (t) => {

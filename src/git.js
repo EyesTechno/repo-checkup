@@ -1,13 +1,24 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import {
+  copyFileSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  utimesSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
 
 const MAX_BYTES = 1024 * 1024;
 // npm needs one long file for all the dependencies, which are often thousands.
 const LOCKFILE = /(^|\/)(package-lock|npm-shrinkwrap)\.json$/;
 const KINDS = { 120000: "symlink", 160000: "submodule" };
 
-function git(path, args) {
+function git(path, args, extra) {
   const env = { ...process.env };
   // Set inside hooks, where they would point to another repository.
   for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"]) delete env[name];
@@ -15,10 +26,11 @@ function git(path, args) {
   // the repository can choose. Never do that.
   env.GIT_NO_LAZY_FETCH = "1";
   env.GIT_ALLOW_PROTOCOL = "none";
-  // A repository can name a program to run in core.fsmonitor. Never run it.
-  return execFileSync("git", ["-c", "core.fsmonitor=false", "-C", path, ...args], {
+  // A repository can name a program to run in core.fsmonitor, and have hooks. Never run them.
+  const safe = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"];
+  return execFileSync("git", [...safe, "-C", path, ...args], {
     encoding: "utf8",
-    env,
+    env: { ...env, ...extra },
     maxBuffer: 256 * MAX_BYTES,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -83,7 +95,35 @@ function withoutFilters(root) {
     // 1 is "there are none".
     if (error.status !== 1) throw error;
   }
-  return names.flatMap((name) => ["-c", `${name}=${name.endsWith(".required") ? "false" : ""}`]);
+  return names.flatMap((name) => {
+    const required = name.endsWith(".required");
+    // With "-c", the name ends at the first "=", so another option would be set.
+    if (name.includes("=")) return [`--config-env=${name}=${required ? "CHECKUP_FALSE" : "CHECKUP_EMPTY"}`];
+    return ["-c", `${name}=${required ? "false" : ""}`];
+  });
+}
+
+// Calls `use` with a copy of the index, because comparing the files saves their
+// new dates in it, and locks it for whoever is using git at the same time.
+function withIndexCopy(root, use) {
+  const folder = mkdtempSync(join(tmpdir(), "repo-checkup-index-"));
+  try {
+    const index = resolve(root, git(root, ["rev-parse", "--git-path", "index"]).replace(/\r?\n$/, ""));
+    const copy = join(folder, "index");
+    try {
+      copyFileSync(index, copy);
+      // Git compares the content of the files that are newer than the index. With the
+      // date of the copy, it would miss the ones that changed just after the original.
+      const seconds = Math.floor(statSync(index).mtimeMs / 1000);
+      utimesSync(copy, seconds, seconds);
+    } catch (error) {
+      // Without an index, git takes it as empty.
+      if (error.code !== "ENOENT") throw error;
+    }
+    return use(copy);
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
 }
 
 // The paths that are different from a commit, also with changes that are not
@@ -100,8 +140,8 @@ export function changedPaths(root, ref) {
   } catch {
     // Without the whole history, compare with the commit itself.
   }
-  // Unlike "diff-index", "diff" leaves out files that only have another date (and
-  // may save the new date in the index, as "git status" does). It follows the settings of whoever runs it, so the ones that matter are set here.
+  // Unlike "diff-index", "diff" leaves out files that only have another date. It
+  // follows the settings of whoever runs it, so the ones that matter are set here.
   const config = [...withoutFilters(root), "-c", "diff.autoRefreshIndex=true"];
   const options = [
     "--no-ext-diff",
@@ -111,11 +151,11 @@ export function changedPaths(root, ref) {
     "--ignore-submodules=dirty",
   ];
   const compare = ["diff", "--name-only", "-z", ...options, start, "--"];
-  return new Set(
-    git(root, [...config, ...compare])
-      .split("\0")
-      .filter(Boolean),
+  const env = { CHECKUP_FALSE: "false", CHECKUP_EMPTY: "" };
+  const paths = withIndexCopy(root, (index) =>
+    git(root, [...config, ...compare], { ...env, GIT_INDEX_FILE: index }),
   );
+  return new Set(paths.split("\0").filter(Boolean));
 }
 
 const LINE_ENDS = { "i/lf": "lf", "i/crlf": "crlf", "i/mixed": "mixed" };
