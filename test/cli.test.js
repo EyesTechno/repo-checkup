@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -95,6 +103,15 @@ test("only what changed since a commit", { skip: process.platform === "win32" },
   assert.match(missing.stderr, /no commit called "nope"/);
   assert.equal(missing.code, 2);
   assert.ok(stderr);
+});
+
+test("the summary is added to a file", async (t) => {
+  const root = createRepo(t, { files: { "README.md": "[a](a.md)" } });
+  const file = join(root, "summary.md");
+  writeFileSync(file, "Before\n");
+  const { stdout } = await run(root, "--only", "readme-broken-link", "--format=github", `--summary=${file}`);
+  assert.match(stdout, /^::warning file=README.md,line=1/);
+  assert.match(readFileSync(file, "utf8"), /^Before\n### repo-checkup\n[^]*Warning \| README/);
 });
 
 test("mistakes exit with 2", async (t) => {

@@ -3,6 +3,7 @@ import test from "node:test";
 import { github } from "../src/formats/github.js";
 import { json } from "../src/formats/json.js";
 import { sarif } from "../src/formats/sarif.js";
+import { summary } from "../src/formats/summary.js";
 import { text } from "../src/formats/text.js";
 
 const checks = [{ id: "a-check", title: "A", severity: "note" }];
@@ -40,6 +41,24 @@ test("github escapes what could end the command", () => {
     show(github, { file: "a,b:c\n%", line: null, message: "x\r\n::error::y" }),
     "::notice file=a%2Cb%3Ac%0A%25,title=a-check::x%0D%0A::error::y%0AFix: Do it.\n",
   );
+});
+
+test("github says how many annotations are not shown", () => {
+  const all = (count, severity) => Array(count).fill({ ...finding, severity });
+  const log = (findings) => github({ findings, checks });
+  assert.doesNotMatch(log([...all(10, "note"), ...all(10, "error")]), /only in this log/);
+  assert.match(log([...all(12, "note"), ...all(11, "error"), ...all(3, "warning")]), /so 3 of these are only/);
+});
+
+test("summary", () => {
+  const table = show(summary, { file: "a|b_<img>\n`c`.md", message: "Use [x](y)." });
+  const row = table.split("\n").find((text) => text.startsWith("| Note"));
+  assert.equal(row.split("|").length, 5, "the name of the file does not add columns");
+  assert.doesNotMatch(row, /<img|`|\[x\]/);
+  assert.match(row, /\[a-check\]\(https:/);
+  assert.match(summary({ findings: [], checks }), /No problems found/);
+  const many = summary({ findings: Array(600).fill(finding), checks });
+  assert.match(many, /Problems found: 600[^]*The log has 100 more/);
 });
 
 test("sarif", () => {

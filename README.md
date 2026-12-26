@@ -26,6 +26,7 @@ The aim is that every finding is worth fixing. If one is not, please [open an is
 | --- | --- |
 | `--format <name>` | `text`, `json`, `github` (annotations) or `sarif` |
 | `--json` | The same as `--format json` |
+| `--summary <file>` | Also add a Markdown table to a file, such as `"$GITHUB_STEP_SUMMARY"` |
 | `--fail-on <level>` | Exit with 1 from this severity up: `note`, `warning`, `error` (default) or `never` |
 | `--only <check>` | Run just this check; can be repeated |
 | `--changed <commit>` | Report only the files that changed since a commit or a branch, such as `origin/main` |
@@ -49,6 +50,8 @@ jobs:
         with:
           fail-on: warning
 ```
+
+The summary of the job lists every problem. They are also annotations, which GitHub shows next to the changed lines of a pull request, but only the first 10 of each level.
 
 There are no releases yet. To keep it from changing, replace `main` with the full id of a commit.
 
