@@ -18,7 +18,8 @@ const ALLOWED = /^(\.\.\/src\/(workflow|markdown|[\w-]+-helpers)\.js|node:(path|
 for (const id of ids) {
   test(`${id} is complete`, async () => {
     const { default: check } = await import(new URL(`${id}.js`, folder("checks")));
-    assert.deepEqual(Object.keys(check).sort(), ["files", "id", "run", "severity", "title"]);
+    const keys = Object.keys(check).filter((key) => key !== "last");
+    assert.deepEqual(keys.sort(), ["files", "id", "run", "severity", "title"]);
     assert.equal(check.id, id, "the id is the name of the file");
     assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)+$/);
     assert.match(check.title, /^[A-Z].*[^.]$/);

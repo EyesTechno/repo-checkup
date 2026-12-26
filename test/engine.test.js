@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseConfig } from "../src/config.js";
 import { matcher } from "../src/glob.js";
-import { isIgnored } from "../src/ignore.js";
+import { ignoreComments, ignoredBy } from "../src/ignore.js";
 import { links } from "../src/markdown.js";
 import { satisfies } from "../src/package-helpers.js";
 import { reaches, runChecks } from "../src/run.js";
@@ -194,12 +194,20 @@ test("ignore comments", () => {
     "  # repo-checkup-ignore: one-check, two-check because it is fine",
     "c",
   ];
-  assert.ok(isIgnored(lines, 1, "one-check"));
-  assert.ok(!isIgnored(lines, 2, "one-check"), "a comment after code is only for its line");
-  assert.ok(isIgnored(lines, 4, "one-check"));
-  assert.ok(isIgnored(lines, 4, "two-check"));
-  assert.ok(!isIgnored(lines, 4, "other-check"));
-  assert.ok(!isIgnored(lines, undefined, "one-check"));
+  assert.equal(ignoredBy(lines, 1, "one-check"), 1);
+  assert.equal(ignoredBy(lines, 2, "one-check"), undefined, "a comment after code is only for its line");
+  assert.equal(ignoredBy(lines, 4, "one-check"), 3);
+  assert.equal(ignoredBy(lines, 4, "two-check"), 3);
+  assert.equal(ignoredBy(lines, 4, "other-check"), undefined);
+  assert.equal(ignoredBy(lines, undefined, "one-check"), undefined);
+
+  const found = (text) => ignoreComments({ text, lines: text.split("\n") });
+  assert.deepEqual(found(lines.join("\n")), [
+    { id: "one-check", line: 1 },
+    { id: "one-check", line: 3 },
+    { id: "two-check", line: 3 },
+  ]);
+  assert.deepEqual(found('text = "# repo-checkup-ignore: one-check";'), [], "a text in code");
 });
 
 test("the config is strict", () => {
