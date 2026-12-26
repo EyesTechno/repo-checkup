@@ -7,7 +7,7 @@ const others = { "docs/guide.md": "", "docs/my file.md": "", LICENSE: "", ".gith
 
 test("files that are not there", () => {
   assert.deepEqual(
-    lines(check, { ...others, "README.md": "# A\n\n[a](docs/no.md)\n![b](/no.png)\n\n[c]: no\n" }),
+    lines(check, { ...others, "README.md": "# A\n\n[a](docs/no.md)\n![b](/no.png) [c]\n\n[c]: no\n" }),
     [3, 4, 6],
   );
   assert.deepEqual(lines(check, { ...others, "docs/README.md": "[a](docs/guide.md)" }), [1]);
@@ -40,6 +40,15 @@ test("links that work", () => {
   const text = targets.map((target) => `[a](${target})`).join("\n");
   assert.deepEqual(findings(check, { ...others, "README.md": text }), []);
   assert.deepEqual(findings(check, { ...others, "docs/README.md": "[a](guide.md) [b](../LICENSE)" }), []);
+});
+
+test("a definition only counts if something uses it", () => {
+  const readme = (text) => lines(check, { "README.md": `${text}\n\n[Product  Image]: images/no.png` });
+  // As in https://github.com/othneildrew/Best-README-Template, which many projects start from.
+  assert.deepEqual(readme("[![logo][other]](https://example.com)"), []);
+  for (const use of ["[product image]", "![a][Product Image]", "[![logo][product\nimage]](https://example.com)"])
+    assert.equal(readme(use).length, 1, use);
+  assert.deepEqual(lines(check, { "README.md": "[`a`]\n\n[`a`]: no.md" }), [3]);
 });
 
 test("things that are not known", () => {

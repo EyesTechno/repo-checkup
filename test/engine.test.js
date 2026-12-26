@@ -167,7 +167,7 @@ test("links leave out code and comments", () => {
     "[^1]: note",
     "[Note]: this is not a link",
     '<a href="d.md"><img alt="" src="e(1).png"></a>',
-    "[f](f_(1).md) [no](two words) \\[no\\](no6.md)",
+    "[f](f_(1).md) [no](two words) \\[no\\](no6.md) [C]",
     "1. ~~~",
     "   [no](no5.md)",
     "   ~~~",
