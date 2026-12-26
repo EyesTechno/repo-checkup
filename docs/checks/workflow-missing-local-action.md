@@ -8,7 +8,7 @@ Severity: error.
 - Jobs that use a reusable workflow of the same repository that does not exist.
 - `$/` with an `@` and a version, which is not allowed.
 
-`./` looks in the files of the job. If they are from another repository, another branch or another folder, the step is left out.
+`./` looks in the files of the job. If they are from another repository, another branch or another folder, or a step before clones or copies something, the step is left out.
 
 ## Why it matters
 
@@ -26,4 +26,4 @@ GitHub [recommends `$/`](https://docs.github.com/en/actions/reference/workflows-
 
 ## When to turn it off
 
-If a step before creates the action.
+If a step before creates the action in a way that this check does not see, such as a script.
