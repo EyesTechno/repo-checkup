@@ -19,6 +19,22 @@ test("scripts that exist", () => {
   assert.deepEqual(at(["      - run: npm test && npm run build:web", "      - run: npm run"]), []);
 });
 
+test("options before the name", () => {
+  for (const option of ["-s", "--silent", "--loglevel=error"]) {
+    assert.deepEqual(at(`      - run: npm run ${option} build:web`), [], option);
+    assert.deepEqual(at(`      - run: npm run ${option} build`), [6], option);
+  }
+  for (const option of ["--if-present", "--workspace=web", "-w web", "--prefix web", "-ws", "--loglevel error"]) {
+    assert.deepEqual(at(`      - run: npm run ${option} build`), [], option);
+  }
+});
+
+test("names that are only known when it runs", () => {
+  for (const name of ["build:${{ matrix.target }}", "build:$TARGET", "$NAME", "build:*"]) {
+    assert.deepEqual(at(`      - run: npm run ${name}`), [], name);
+  }
+});
+
 test("options that change where it runs", () => {
   for (const command of [
     "npm run x --if-present",
