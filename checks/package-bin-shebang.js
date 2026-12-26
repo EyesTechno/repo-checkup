@@ -4,8 +4,12 @@ import { resolveFrom } from "../src/path-helpers.js";
 const EXAMPLES = /(^|\/)(examples?|demos?|templates?)\//;
 const SCRIPT = /(\.[cm]?js|(^|\/)[^./]+)$/;
 
-function check({ file, data, folder }, { file: find }) {
-  if (EXAMPLES.test(file.path)) return [];
+// The package managers that start a .js file with Node.js, whatever its first line is.
+// Only the people of the project use a private package, so npm never installs it.
+const STARTERS = ["pnpm-lock.yaml", "pnpm-workspace.yaml", ".yarnrc.yml"];
+
+function check({ file, data, folder }, { file: find, has }) {
+  if (EXAMPLES.test(file.path) || (data.private === true && STARTERS.some(has))) return [];
   const bins = typeof data.bin === "string" ? [["", data.bin]] : textEntries(data.bin);
   return bins.flatMap(([name, target]) => {
     const program = find(resolveFrom(folder, target) ?? "");

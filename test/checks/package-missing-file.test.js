@@ -52,3 +52,14 @@ test("what is not clear is left out", () => {
   assert.deepEqual(found({ main: "index.js" }), []);
   assert.deepEqual(findings(check, { "test/package.json": '{ "bin": "a.js" }', "package.json": "{" }), []);
 });
+
+test("packages that are put together in another folder", () => {
+  // As in the packages of angular/angular.
+  const bin = "./bundles/cli.js";
+  assert.deepEqual(found({ bin, exports: { ".": { types: "./index.d.ts", default: "./bundles/index.js" } } }), []);
+  assert.deepEqual(found({ bin, exports: "./bundles/index.js" }), []);
+  assert.equal(found({ bin, exports: "./index.js" }, { "index.js": "" }).length, 1);
+  assert.equal(found({ bin, exports: { ".": "./dist/index.js", "./*": "./lib/*" } }).length, 1);
+  const manifest = { exports: "./bundles/index.js", scripts: { go: "node no.js" } };
+  assert.equal(found(manifest).length, 1, "its scripts run here");
+});

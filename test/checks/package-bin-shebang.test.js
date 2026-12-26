@@ -23,3 +23,10 @@ test("commands that are fine", () => {
   const example = { "examples/a/package.json": '{ "bin": "a.js" }', "examples/a/a.js": "x" };
   assert.deepEqual(findings(check, example), []);
 });
+
+test("private packages of a project that does not use npm", () => {
+  const files = { "cli.js": "x", "pnpm-lock.yaml": "" };
+  assert.deepEqual(found({ private: true, bin: "cli.js" }, files), []);
+  assert.equal(found({ bin: "cli.js" }, files).length, 1, "others can install it with npm");
+  assert.equal(found({ private: true, bin: "cli.js" }, { "cli.js": "x" }).length, 1);
+});
