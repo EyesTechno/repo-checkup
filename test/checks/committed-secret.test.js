@@ -72,10 +72,55 @@ test("keys made for tests are fine, tokens are not", () => {
     "lib/__tests__/a.js",
     "packages/tls/test.js",
     "scripts/test-environments/login/config.yml",
+    "guide/tls.md",
   ]) {
     assert.deepEqual(found(key, path), [], path);
   }
   assert.equal(found(key, "latest/key.pem").length, 1);
   assert.equal(found(key, "testimonials/key.pem").length, 1);
   assert.equal(found(`glpat-${RANDOM.slice(0, 20)}`, "test/a.js").length, 1);
+});
+
+// Made for these tests. The keys were not kept.
+const LOCALHOST = [
+  "-----BEGIN CERTIFICATE-----",
+  "MIIBfzCCASWgAwIBAgIUBaYE6wCBFg6e5y5UnapgjXEQlJ4wCgYIKoZIzj0EAwIw",
+  "FDESMBAGA1UEAwwJbG9jYWxob3N0MCAXDTI2MTIyNjA2MTE1OVoYDzIxMjYxMjAy",
+  "MDYxMTU5WjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjO",
+  "PQMBBwNCAAQaFtfiISCfn/ZDVhNLbHrQCNNhl0mmhlPP1UXiP4w2SInPwqvsMQge",
+  "bvbIVzoEutbFQ+arlvSbBJDAtg382GbCo1MwUTAdBgNVHQ4EFgQUFTxeDiZo6ARt",
+  "vgzYHcbmL4mpPhYwHwYDVR0jBBgwFoAUFTxeDiZo6ARtvgzYHcbmL4mpPhYwDwYD",
+  "VR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiAG1EkhBhTJPTzjW3YPfZCx",
+  "meb8izVc9B1NMOB+aGng5AIhAPbr/yknG9RoyFB8bZI/YWbnihuMKBBctWRQlBjj",
+  "MuML",
+  "-----END CERTIFICATE-----",
+].join("\n");
+const WEBSITE = [
+  "-----BEGIN CERTIFICATE-----",
+  "MIIBjjCCATOgAwIBAgIUUyHcEC7agVqbV5+WJw6Wyr9d3I8wCgYIKoZIzj0EAwIw",
+  "GzEZMBcGA1UEAwwQc2hvcC5ub3doZXJlLmRldjAgFw0yNjEyMjYwNjEyMTRaGA8y",
+  "MTI2MTIwMjA2MTIxNFowGzEZMBcGA1UEAwwQc2hvcC5ub3doZXJlLmRldjBZMBMG",
+  "ByqGSM49AgEGCCqGSM49AwEHA0IABOSxCMc/yvMjPNkUe5An/LSm52WAMdTBh1vu",
+  "jzUULeObO9hHjr+CdOaMeT2OoKkGyAJ/NNsC8QOMRfFly9DryDyjUzBRMB0GA1Ud",
+  "DgQWBBTyU0A5mPBqx4vJO/YknTmXaY1cATAfBgNVHSMEGDAWgBTyU0A5mPBqx4vJ",
+  "O/YknTmXaY1cATAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDo",
+  "ZHynK1HvBj5JYUD/cDTHQfT7v0fmwWi3htVVpyMspAIhAKobp0hW7NWRLuBSV7M5",
+  "hx5AUOMEXCp93oBzjdO/OLrt",
+  "-----END CERTIFICATE-----",
+].join("\n");
+
+test("keys of a server that is only for development", () => {
+  const key = `${KEY}\n${RANDOM}${RANDOM}\n`;
+  const next = (certificate) => findings(check, { "certs/server.key": key, "certs/server.crt": certificate });
+  assert.deepEqual(next(LOCALHOST), []);
+  assert.equal(next(WEBSITE).length, 1);
+  assert.equal(next(LOCALHOST.slice(0, 90)).length, 1, "not a valid certificate");
+  assert.equal(findings(check, { "server.key": key, "certs/server.crt": LOCALHOST }).length, 1);
+});
+
+test("unit tests in Rust", () => {
+  const key = `let key = "${KEY}\n${RANDOM}${RANDOM}\n";`;
+  assert.deepEqual(found(`fn a() {}\n\n#[test]\nfn b() {\n${key}\n}`, "src/pem.rs"), []);
+  assert.deepEqual(found(`#[cfg(test)]\nmod tests {\n${key}\n}`, "src/pem.rs"), []);
+  assert.equal(found(`fn a() {\n${key}\n}\n#[test]\nfn b() {}`, "src/pem.rs").length, 1);
 });

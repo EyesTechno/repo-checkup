@@ -1,5 +1,6 @@
+import { X509Certificate } from "node:crypto";
 import { crc32 } from "node:zlib";
-import { isTest } from "./path-helpers.js";
+import { folderOf, isTest } from "./path-helpers.js";
 
 const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -19,6 +20,10 @@ function hasChecksum(token) {
 const looksRandom = (value) =>
   new Set(value).size >= 12 &&
   !/(.)\1{4}|example|sample|dummy|fake|placeholder|your|123456|abcdef/i.test(value);
+
+// Files for tests that isTest does not know, examples and texts.
+const EXAMPLES =
+  /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|examples?|samples?|docs?)\/|(^|\/)tests?\.\w+$|\.(?:mdx?|rst|adoc)$/i;
 
 // The secrets that have a known format. "pattern" finds the whole token, or the
 // value in its first group; with "block", the value goes on in the next lines.
@@ -40,10 +45,33 @@ export const SECRETS = [
     pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----(?:\\r|\\n|\s)*([A-Za-z0-9+/=]{40,})/g,
     isReal: looksRandom,
     // Tests and examples often need a key that protects nothing.
-    skip: (path) =>
-      isTest(path) || /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|examples?|samples?|docs?)\/|(^|\/)tests?\.\w+$/i.test(path),
+    skip: (path) => isTest(path) || EXAMPLES.test(path),
   },
 ];
+
+// No authority signs a certificate for these names, so it is only for development.
+// https://www.rfc-editor.org/rfc/rfc2606
+const LOCAL_NAME =
+  /(?:DNS:|CN=)(?:[^\s,]+\.)?(?:localhost|test|invalid|example(?:\.(?:com|net|org))?)(?=,|\s|$)/;
+
+function isLocal({ path, text }) {
+  if (!/\.(?:crt|cer|cert|pem)$/i.test(path) || !text.includes("-----BEGIN CERTIFICATE-----")) return false;
+  try {
+    const { subject, subjectAltName } = new X509Certificate(text);
+    return LOCAL_NAME.test(`${subjectAltName ?? ""}\n${subject ?? ""}`);
+  } catch {
+    return false;
+  }
+}
+
+// In Rust the unit tests are at the end of the same file.
+const inRustTest = ({ path, text }, index) =>
+  path.endsWith(".rs") && /#\[(?:cfg\()?test\b/.test(text.slice(0, index));
+
+// If a private key protects nothing, because it is for a test or a local server.
+export const isHarmless = (file, index, { paths, file: open }) =>
+  inRustTest(file, index) ||
+  paths.some((path) => folderOf(path) === folderOf(file.path) && open(path) && isLocal(open(path)));
 
 // The same expressions, also inside a longer word and up to the end of a block.
 const HIDDEN = SECRETS.map(({ pattern, block }) => {

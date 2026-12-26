@@ -1,9 +1,10 @@
-import { SECRETS } from "../src/secret-helpers.js";
+import { isHarmless, SECRETS } from "../src/secret-helpers.js";
 
-function check(file) {
-  return SECRETS.filter(({ skip }) => !skip?.(file.path)).flatMap(({ name, pattern, isReal }) =>
+function check(file, context) {
+  return SECRETS.filter(({ skip }) => !skip?.(file.path)).flatMap(({ name, block, pattern, isReal }) =>
     [...file.text.matchAll(pattern)]
       .filter((match) => isReal(match[1] ?? match[0]))
+      .filter((match) => !block || !isHarmless(file, match.index, context))
       .map((match) => ({
         file: file.path,
         line: file.text.slice(0, match.index).split("\n").length,
@@ -18,5 +19,5 @@ export default {
   title: "Secret stored in the repository",
   severity: "error",
   files: ["**"],
-  run: ({ files }) => files.flatMap(check),
+  run: (context) => context.files.flatMap((file) => check(file, context)),
 };
