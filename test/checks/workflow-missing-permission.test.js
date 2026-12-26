@@ -30,10 +30,18 @@ test("steps with another token or that do not need it", () => {
   const release = "softprops/action-gh-release@v2";
   assert.ok(!fails("{}", release, input("token: ${{ secrets.RELEASE }}")));
   assert.ok(fails("{}", release, input("token: ${{ github.token }}")));
-  assert.ok(!fails("{}", release, "        env:\n          GITHUB_TOKEN: ${{ secrets.RELEASE }}\n"));
   assert.ok(!fails("{}", "pypa/gh-action-pypi-publish@v1", input("password: ${{ secrets.PYPI }}")));
   assert.ok(!fails("{}", "github/codeql-action/analyze@v4", input("upload: never")));
   assert.ok(!fails("{}", "peaceiris/actions-gh-pages@v4", input("deploy_key: ${{ secrets.KEY }}")));
+});
+
+test("action-gh-release ignores the variable GITHUB_TOKEN since v2.5.3", () => {
+  const env = "        env:\n          GITHUB_TOKEN: ${{ secrets.RELEASE }}\n";
+  const at = (ref, extra = "") => fails("{}", `softprops/action-gh-release@${ref}`, env + extra);
+  for (const ref of ["v2", "v2.5.3", "v2.6.0", "v3"]) assert.ok(at(ref), ref);
+  for (const ref of ["v1", "v2.0.0", "v2.5.2", "master", "a".repeat(40)]) assert.ok(!at(ref), ref);
+  assert.ok(!at("v2", "        with:\n          token: ${{ secrets.RELEASE }}\n"));
+  assert.ok(!at("v2", '        with:\n          token: ""\n'), "then it reads the variable");
 });
 
 test("the ones of the job replace the ones of the workflow", () => {
