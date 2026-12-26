@@ -12,7 +12,7 @@ function checkScript(file, path) {
   const quoted = quotedLines(file, path);
   return file.yaml
     .matches(path, /\$\{\{([\s\S]*?)\}\}/g)
-    .map(({ match, line }) => ({ line, text: match[1], value: untrustedValue(match[1]) }))
+    .map(({ match, line }) => ({ line, text: match[1], value: untrustedValue(match[1], file) }))
     .filter(({ value }) => value)
     .filter(
       ({ line, text }) =>

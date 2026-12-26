@@ -45,12 +45,20 @@ export function printed(expression) {
   );
 }
 
+// github.head_ref is empty unless the event is about a pull request, or is not known.
+function hasHeadRef(file) {
+  const events = triggers(file);
+  return !events.length || events.some((event) => /^(pull_request|workflow_call$)/.test(event));
+}
+
 // The value in an expression that a stranger chooses and ends up in the text, or undefined.
-export function untrustedValue(expression) {
+export function untrustedValue(expression, file) {
   const text = printed(expression);
   const whole = /\btojson\(\s*(github(?:\.[\w*-]+)*)\s*\)/.exec(text)?.[1];
   if (whole && UNTRUSTED.some((value) => value.startsWith(`${whole}.`))) return whole;
-  return (text.match(new RegExp(REFERENCE, "g")) ?? []).find((value) => UNTRUSTED.includes(value));
+  return (text.match(new RegExp(REFERENCE, "g")) ?? []).find(
+    (value) => UNTRUSTED.includes(value) && (value !== "github.head_ref" || hasHeadRef(file)),
+  );
 }
 
 // If only people with access can start a workflow, there is no text from strangers.
@@ -73,7 +81,7 @@ export function untrustedEnv(file, { job }, { step }) {
   for (const env of [file.yaml.data?.env, job.env, step.env]) {
     for (const [name, text] of Object.entries(isObject(env) ? env : {})) {
       const values = [...String(text).matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) =>
-        untrustedValue(match[1]),
+        untrustedValue(match[1], file),
       );
       found.set(name, values.find(Boolean));
     }

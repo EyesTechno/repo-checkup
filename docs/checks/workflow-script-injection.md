@@ -6,7 +6,7 @@ Severity: error.
 
 Expressions such as `${{ github.event.issue.title }}` inside a `run` script or the script of `actions/github-script`, in workflows and composite actions, when anyone who opens an issue or a pull request can choose the value.
 
-Workflows that only start by hand or on a schedule are left out, because no stranger writes anything for them. So is `toJSON(...)` between `<< 'END'` and `END`, where the shell changes nothing.
+Workflows that only start by hand or on a schedule are left out, because no stranger writes anything for them. So is `github.head_ref` when no event is about a pull request, because it is [empty](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context). So is `toJSON(...)` between `<< 'END'` and `END`, where the shell changes nothing.
 
 It does not follow a value through step outputs or inputs. [workflow-indirect-injection](workflow-indirect-injection.md) follows it through `env`.
 
