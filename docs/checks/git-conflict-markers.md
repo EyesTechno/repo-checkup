@@ -6,7 +6,7 @@ Severity: error.
 
 Files with the three markers of a merge conflict, in order: `<<<<<<< name`, `=======` and `>>>>>>> name`, each at the start of a line.
 
-Folders and files for tests are left out, and so are code blocks in Markdown, because guides about git show conflicts there.
+Folders and files for tests are left out, and so are code blocks in Markdown and AsciiDoc, because guides about git show conflicts there.
 
 ## Why it matters
 

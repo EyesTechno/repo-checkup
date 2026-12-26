@@ -2,6 +2,33 @@ import { withoutCode } from "../src/markdown.js";
 import { isTest } from "../src/path-helpers.js";
 
 const MARKDOWN = /\.(md|mdx|markdown)$/i;
+const ASCIIDOC = /\.(adoc|asciidoc|asc)$/i;
+
+// The text of an AsciiDoc file with its blocks of code empty. A block goes from a line
+// such as ---- to the next equal one. The same line right below a text makes it a title.
+function withoutListings(text) {
+  let open = null;
+  let before = "";
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const mark = /^(-{4,}|\.{4,}|`{3,})(?=[\w,]*\s*$)/.exec(line)?.[1];
+      const starts = !open && mark && /^\s*$|^\+\s*$|^\[.*\]\s*$|^\.[^\s.]/.test(before);
+      const ends = open && line.trimEnd() === open;
+      const shown = open && !ends ? "" : line;
+      if (starts) open = mark;
+      else if (ends) open = null;
+      before = line;
+      return shown;
+    })
+    .join("\n");
+}
+
+// Guides about git show conflicts in blocks of code.
+function withoutExamples({ path, text }) {
+  if (MARKDOWN.test(path)) return withoutCode(text);
+  return ASCIIDOC.test(path) ? withoutListings(text) : text;
+}
 
 // The lines where a conflict starts: its three markers have to come in order.
 function conflicts(text) {
@@ -22,10 +49,10 @@ function conflicts(text) {
   return found;
 }
 
-function check({ path, text }) {
+function check(file) {
+  const { path, text } = file;
   if (!text.includes("<<<<<<< ")) return [];
-  // Guides about git show conflicts in code blocks.
-  const found = conflicts(MARKDOWN.test(path) ? withoutCode(text) : text);
+  const found = conflicts(withoutExamples(file));
   if (!found.length) return [];
   return {
     file: path,
