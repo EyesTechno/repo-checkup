@@ -1,18 +1,39 @@
 import { matcher } from "./glob.js";
-import { isIgnored } from "./ignore.js";
+import { ignoreComments, ignoredBy } from "./ignore.js";
 
 export const SEVERITIES = ["note", "warning", "error"];
 
-// Runs the checks and returns the findings, plus the checks that broke.
-export function runChecks(checks, context, { ignore = [], severity = {} } = {}) {
+// Every ignore comment with its state: "used", "unused", "unknown" if no check
+// has that name, or "skipped" if the check did not run.
+function commentsWith({ used, ran, ids, skipped }, context) {
+  const files = context.only(["**"]).files.filter(({ path }) => !skipped(path));
+  return files.flatMap((file) =>
+    ignoreComments(file).map(({ id, line }) => {
+      let state = "skipped";
+      if (!ids.includes(id)) state = "unknown";
+      else if (used.has(`${id} ${line} ${file.path}`)) state = "used";
+      else if (ran.has(id)) state = "unused";
+      return { file: file.path, line, id, state };
+    }),
+  );
+}
+
+// Runs the checks and returns the findings, plus the checks that broke. `ids`
+// are the names of all the checks that exist, also the ones that do not run.
+export function runChecks(checks, context, { ignore = [], severity = {}, ids = checks.map(({ id }) => id) } = {}) {
   const findings = [];
   const failures = [];
   const skipped = matcher(ignore);
+  const used = new Set();
+  const ran = new Set();
 
-  for (const check of checks) {
+  for (const check of [...checks].sort((a, b) => Boolean(a.last) - Boolean(b.last))) {
     let found;
     try {
-      found = check.run(context.only(check.files));
+      const view = context.only(check.files);
+      if (check.last) view.ignoreComments = commentsWith({ used, ran, ids, skipped }, context);
+      found = check.run(view);
+      if (!check.last) ran.add(check.id);
     } catch (error) {
       failures.push({ check: check.id, error });
       continue;
@@ -20,7 +41,11 @@ export function runChecks(checks, context, { ignore = [], severity = {} } = {}) 
     const level = severity[check.id] ?? check.severity;
     for (const { file, line, message, fix } of found) {
       if (skipped(file)) continue;
-      if (isIgnored(context.file(file)?.lines ?? [], line, check.id)) continue;
+      const comment = ignoredBy(context.file(file)?.lines ?? [], line, check.id);
+      if (comment) {
+        used.add(`${check.id} ${comment} ${file}`);
+        continue;
+      }
       findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix });
     }
   }

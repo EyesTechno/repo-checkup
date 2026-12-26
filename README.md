@@ -70,6 +70,8 @@ For a single line, add a comment to it, or alone on the line above:
 # repo-checkup-ignore: workflow-permissions
 ```
 
+When a comment no longer hides anything, `unused-ignore` says so.
+
 ## What it does not do
 
 - It never runs code from the repository, follows links out of it, uses the network or shows the value of a secret. `npx` and the action do use the network, to install it.

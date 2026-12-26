@@ -75,7 +75,7 @@ async function checkup(args, stdout, stderr) {
     values.only.length ? values.only.includes(id) : !config.off.includes(id),
   );
   const context = createContext(trackedEntries(root), read, createFacts(root));
-  const { findings, failures } = runChecks(checks, context, config);
+  const { findings, failures } = runChecks(checks, context, { ...config, ids });
 
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;
   stdout.write(format({ findings, checks, files: context.paths.length, version, color }));
