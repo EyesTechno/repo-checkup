@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "repo-checkup",
   "display_name": "repo-checkup",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Finds what is wrong in local git repositories, from workflows to README links, and how to fix it",
   "long_description": "It checks GitHub Actions workflows, the README and the docs, packages, licenses, committed secrets and leftovers. It only reads the repositories in the folders that you choose, runs nothing from them and does not use the network. It needs git.",
   "author": {
