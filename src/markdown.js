@@ -20,8 +20,14 @@ const closes = (open, before, fence, after) =>
 export function codeBlocks(text) {
   const blocks = [];
   let open = null;
+  let hidden = false;
   text.split(/\r?\n/).forEach((content, i) => {
     const line = i + 1;
+    // A comment that starts a line lasts until -->, and a mark in it is only text.
+    if (!open && (hidden || /^ {0,3}<!--/.test(content))) {
+      hidden = !content.includes("-->");
+      return;
+    }
     const [, before, fence, after] = FENCE.exec(content) ?? [];
     if (open) {
       if (fence && closes(open, before, fence, after)) {

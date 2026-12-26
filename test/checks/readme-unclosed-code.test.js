@@ -18,6 +18,12 @@ test("a block that shows another one needs a longer fence", () => {
   assert.deepEqual(of("````md\n```js\na();\n```\n````\n"), []);
 });
 
+test("marks inside a comment are only text", () => {
+  assert.deepEqual(of("<!-- ## Old\n\n```sh\nnpm i\n``` -->\n\n## Use\n\n```js\na();\n```\n\nText\n"), []);
+  assert.deepEqual(lines(check, { "README.md": "<!-- a -->\n```sh\nnpm i\n\n## Use\n\nText\n" }), [2]);
+  assert.deepEqual(lines(check, { "README.md": "```html\n<!-- a\n```\n\n```sh\nnpm i\n\n## Use\n" }), [5]);
+});
+
 test("blocks that are right", () => {
   assert.deepEqual(of("```js\na();\n```\n\n~~~\n```js\n~~~\n\n```\n# a comment\n```\n"), []);
   assert.deepEqual(of("Text\n\n```js\na();\n"), [], "at the end it looks the same");
