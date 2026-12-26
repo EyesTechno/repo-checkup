@@ -1,8 +1,9 @@
 import { READMES } from "../src/link-helpers.js";
 import { codeBlocks } from "../src/markdown.js";
 
-// A line such as ```js can only start a block, never end one.
-const startOf = (fence) => new RegExp(`^ {0,3}${fence}[\\w+#-]+\\s*$`);
+// A line such as ```js can only start a block, never end one. With spaces before
+// it, it is usually part of the code, such as an example inside a comment.
+const startOf = (fence) => new RegExp(`^${fence}[\\w+#-]+\\s*$`);
 
 function check(file) {
   const blocks = codeBlocks(file.text).filter(({ nested }) => !nested);
