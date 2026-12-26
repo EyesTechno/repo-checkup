@@ -7,14 +7,25 @@ const PAGE = /^(?:top|readme|user-content-fn.*|:~:.*|)$/i;
 // The emoji ⚙️ and ⚙ look the same, but only the first adds a character.
 const simple = (name) => name.replace(/\uFE0F/g, "").replace(/^user-content-/, "");
 
+// all-contributors writes this table, with links such as #infra-name that lead
+// nowhere. A change by hand is lost the next time it writes it.
+function generatedLines(text) {
+  const lines = text.split("\n");
+  const first = lines.findIndex((line) => line.includes("<!-- ALL-CONTRIBUTORS-LIST:START"));
+  const last = lines.findIndex((line) => line.includes("<!-- ALL-CONTRIBUTORS-LIST:END"));
+  return { first: first + 1, last: last + 1 };
+}
+
 function namesOf(file, cache) {
   if (!cache.has(file.path)) cache.set(file.path, new Set([...anchors(file.text)].map(simple)));
   return cache.get(file.path);
 }
 
 function check(readme, { file }, cache) {
+  const generated = generatedLines(readme.text);
   const own = links(readme.text)
     .filter(({ target }) => target.startsWith("#"))
+    .filter(({ line }) => !(generated.first && line > generated.first && line < generated.last))
     .map((link) => ({ ...link, to: readme }));
   const others = localLinks(readme)
     .filter(({ target, path }) => /\.md#/i.test(target) && path !== readme.path)
