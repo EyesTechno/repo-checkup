@@ -56,7 +56,13 @@ test("examples are not secrets", () => {
 
 test("keys made for tests are fine, tokens are not", () => {
   const key = `${KEY}\n${RANDOM}${RANDOM}\n`;
-  for (const path of ["test/fixtures/key.pem", "src/tls.test.js", "lib/__tests__/a.js"]) {
+  for (const path of [
+    "test/fixtures/key.pem",
+    "crates/flow-e2e/data/key.pem",
+    "integration_tests/key.pem",
+    "src/tls.test.js",
+    "lib/__tests__/a.js",
+  ]) {
     assert.deepEqual(found(key, path), [], path);
   }
   assert.equal(found(key, "latest/key.pem").length, 1);
