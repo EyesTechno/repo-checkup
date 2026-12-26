@@ -66,6 +66,8 @@ function check(file, has) {
         ),
       );
 
+    // It looks for the files in that branch, which can have others.
+    if (entry["target-branch"]) return;
     const many = Array.isArray(entry.directories);
     (many ? entry.directories : [entry.directory]).forEach((folder, j) => {
       const message = folderProblem(entry, folder, has);

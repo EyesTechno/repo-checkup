@@ -11,7 +11,7 @@ Problems in `.github/dependabot.yml`:
 - a folder that does not exist
 - a folder without the file that npm, Go, Cargo or Composer need, such as `package.json`
 
-Other package managers accept several files, so only the folder is checked.
+Other package managers accept several files, so only the folder is checked. The folders of an entry with `target-branch` are left out, because Dependabot looks for them in that branch.
 
 ## Why it matters
 
@@ -32,4 +32,4 @@ The [reference](https://docs.github.com/en/code-security/dependabot/working-with
 
 ## When to turn it off
 
-If a folder is only in the branch of `target-branch`.
+Never. Without a valid file there are no updates.
