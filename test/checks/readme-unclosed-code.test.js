@@ -22,5 +22,11 @@ test("blocks that are right", () => {
   assert.deepEqual(of("```js\na();\n```\n\n~~~\n```js\n~~~\n\n```\n# a comment\n```\n"), []);
   assert.deepEqual(of("Text\n\n```js\na();\n"), [], "at the end it looks the same");
   assert.deepEqual(of("- a\n\n  ```sh\n  npm i\n\n# The list closes it\n"), []);
+  assert.deepEqual(
+    of("```md\n1. a\n\n     ```js\n     b();\n     ```\n```\n\n```js\nc();\n```\n"),
+    [],
+    "far inside",
+  );
+  assert.deepEqual(of("```\n- ```\n> ```\n```\n\n```js\nc();\n```\n"), [], "in a list or quote inside");
   assert.deepEqual(of("```\nUse ```js to start\n```\n"), []);
 });
