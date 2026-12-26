@@ -33,6 +33,15 @@ test("jobs with other files", () => {
   assert.deepEqual(at([CHECKOUT, "        with: { fetch-depth: 0 }", build]), [7]);
 });
 
+test("steps before that bring the action", () => {
+  const build = "      - uses: ./.shared/build";
+  for (const run of ["git clone https://github.com/a/b .shared", "cp -r tools/shared .shared"]) {
+    assert.deepEqual(at([CHECKOUT, `      - run: ${run}`, build]), [], run);
+  }
+  assert.deepEqual(at([CHECKOUT, build, "      - run: git clone https://github.com/a/b .shared"]), [6]);
+  assert.deepEqual(at([CHECKOUT, "      - run: npm ci", build]), [7]);
+});
+
 test("a commit after $/", () => {
   const text = "on: push\njobs:\n  a:\n    steps:\n      - uses: $/build@v1\n";
   const [finding] = findings(check, { [PATH]: text, "build/action.yml": "" });

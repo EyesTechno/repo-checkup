@@ -2,6 +2,18 @@ import { inFolder, stepsWithOwnFiles } from "../src/workflow-files-helpers.js";
 import { parseUses } from "../src/workflow-uses-helpers.js";
 import { ACTIONS, jobs, stepLists, WORKFLOWS } from "../src/workflow.js";
 
+// Steps that can bring the action from another place, or create it.
+const CREATES = /\bgit (clone|checkout|switch|pull|submodule|restore)\b|\b(cp|mv|ln|rsync|tar|unzip|mkdir)\b/;
+const creates = ({ step }) =>
+  CREATES.test(step.run ?? "") || /download-artifact|\/cache\b/.test(step.uses ?? "");
+
+// The steps that only have the files of this repository.
+function stepsWithoutMore(steps) {
+  const own = stepsWithOwnFiles(steps);
+  const until = own.findIndex(creates);
+  return until < 0 ? own : own.slice(0, until);
+}
+
 function missingAction(path, has) {
   const names = ["action.yml", "action.yaml", "Dockerfile"];
   if (names.some((name) => has(inFolder(path, name)))) return;
@@ -15,7 +27,7 @@ function check(file, has) {
   const at = (path) => ({ file: file.path, line: file.yaml.line([...path, "uses"]) });
 
   const actions = stepLists(file).flatMap(({ id, steps }) => {
-    const own = id === undefined ? [] : stepsWithOwnFiles(steps);
+    const own = id === undefined ? [] : stepsWithoutMore(steps);
     return steps.flatMap((item) => {
       const { step, path } = item;
       const uses = parseUses(step.uses);
