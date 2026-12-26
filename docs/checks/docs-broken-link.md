@@ -8,6 +8,8 @@ Links and images that lead to a file or folder not tracked by git, in the files 
 
 It does not look at the `docs` folder, because the tools that build a website from it use other paths. For the README there is [readme-broken-link](readme-broken-link.md).
 
+If several links of a file lead to a folder that is not there, it is one finding.
+
 ## Why it matters
 
 People who want to help, or to report a security problem, get an error page.
