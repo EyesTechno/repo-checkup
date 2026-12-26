@@ -73,6 +73,7 @@ test("keys made for tests are fine, tokens are not", () => {
     "packages/tls/test.js",
     "scripts/test-environments/login/config.yml",
     "guide/tls.md",
+    "src/nginx/t/client.json",
   ]) {
     assert.deepEqual(found(key, path), [], path);
   }
