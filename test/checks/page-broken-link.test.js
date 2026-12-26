@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import check from "../../checks/page-broken-link.js";
+import { findings, lines } from "../context.js";
+
+const others = { "docs/guide.md": "", "docs/img/a.png": "", "src/a.js": "" };
+
+test("links to files that are not there", () => {
+  const text = "# A\n\n[a](guide.md) [b](keys.md#part)\n![c](img/no.png)\n[d](../src/b.js)\n";
+  assert.deepEqual(lines(check, { ...others, "docs/connect.md": text }), [3, 4, 5]);
+  assert.deepEqual(lines(check, { ...others, "DEVELOPERS.md": "[a](guide.md)" }), [1]);
+});
+
+test("the path starts in the folder of the page", () => {
+  const [{ fix }] = findings(check, { ...others, "docs/connect.md": "[a](docs/guide.md)" });
+  assert.match(fix, /^Write it as "guide\.md"/);
+});
+
+test("links that can be a page of a website, or a file that is not in git on purpose", () => {
+  for (const target of ["keys", "keys.html", "../api/", "/docs/keys.md", "@ref", "TODO", "../dist/a.js"])
+    assert.deepEqual(findings(check, { "docs/a.md": `[a](${target})` }), [], target);
+  const ignores = (path) => path === "config.local.yml";
+  assert.deepEqual(findings(check, { "SETUP.md": "[a](config.local.yml)" }, [], ignores), []);
+});
+
+test("pages for a website, of others or about the past", () => {
+  assert.deepEqual(findings(check, { "docs/a.md": "---\ntitle: A\n---\n\n[a](no.md)" }), []);
+  for (const path of [
+    "website/docs/a.md",
+    "vendor/lib/a.md",
+    "test/a.md",
+    "templates/a.md",
+    "CHANGELOG.md",
+    "docs/changelog-v3.md",
+    "CHANGELOG/v3.5.md",
+    "docs/archive/a.md",
+    ".github/ISSUE_TEMPLATE/bug.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+  ])
+    assert.deepEqual(findings(check, { [path]: "[a](no.md)" }), [], path);
+  assert.equal(findings(check, { "docs/newsletter.md": "[a](no.md)" }).length, 1);
+});
+
+test("other checks look at the READMEs and the community files", () => {
+  for (const path of ["README.md", "lib/README.md", "CONTRIBUTING.md", ".github/SECURITY.md"])
+    assert.deepEqual(findings(check, { [path]: "[a](no.md)" }), [], path);
+});

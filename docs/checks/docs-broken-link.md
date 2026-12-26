@@ -6,7 +6,7 @@ Severity: warning.
 
 Links and images that lead to a file or folder not tracked by git, in the files that GitHub offers to people who want to take part: `CONTRIBUTING.md`, `SECURITY.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md` and `GOVERNANCE.md`, in the main folder or `.github`.
 
-It does not look at the `docs` folder, because the tools that build a website from it use other paths. For the README there is [readme-broken-link](readme-broken-link.md).
+For the README there is [readme-broken-link](readme-broken-link.md), and for the `docs` folder and other pages, [page-broken-link](page-broken-link.md).
 
 If several links of a file lead to a folder that is not there, it is one finding.
 

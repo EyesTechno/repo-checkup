@@ -1,0 +1,29 @@
+// Helpers for checks about the Markdown files of folders.
+import { isTest } from "./path-helpers.js";
+
+// Code of others, texts for a website and models for other projects. Their links start
+// in another place.
+const ELSEWHERE =
+  /(^|\/)(vendor|vendored|third[_-]?party|3rd[_-]?party|externals?|extern|deps|content|website|templates?)\//i;
+
+export const isFromElsewhere = (path) => ELSEWHERE.test(path);
+
+// Folders that appear when somebody builds the project or runs it, such as dist/ or .cache/.
+const BUILT = /(^|\/)(dist|build|out|output|target|node_modules|\.[\w-]+)(\/|$)/;
+
+export const isBuilt = (path) => BUILT.test(path);
+
+// Texts about the past, such as CHANGELOG.md or archive/plan.md. Nobody corrects them when a file moves.
+const RECORD = /(^|\/)(archived?|old|legacy|change-?logs?|history|news|release-?notes?)([-_.][^/]*)?(\/|\.md$)/i;
+
+// GitHub shows these on other pages, where their links start in another place.
+const FORM = /(^|\/)(issue_template|pull_request_template)(\/|\.md$)/i;
+
+// The programs that make a website read the settings of a page between --- at its top.
+const isForWebsite = ({ text }) => /^---\r?\n/.test(text);
+
+const isPage = ({ path }) =>
+  !isTest(path) && !isFromElsewhere(path) && !RECORD.test(path) && !FORM.test(path);
+
+// The Markdown files that people read on GitHub and somebody keeps up to date.
+export const pagesOf = (files) => files.filter(isPage).filter((file) => !isForWebsite(file));
