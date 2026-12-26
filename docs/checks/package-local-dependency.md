@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-- Dependencies in `package.json` with `file:`, `link:` or `portal:` and a path that is outside the repository, or that starts at the top of a disk.
+- Dependencies in `package.json` with a [path](https://docs.npmjs.com/cli/configuring-npm/package-json#local-paths), such as `../a`, `file:../a`, `link:../a` or `portal:../a`, that is outside the repository, or that starts at the top of a disk.
 - Lockfiles that download packages from `localhost`.
 
 Paths inside the repository are left out even if they are not tracked, because a build can create them. So are packages for tests.

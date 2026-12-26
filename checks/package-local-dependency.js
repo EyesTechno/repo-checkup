@@ -5,10 +5,14 @@ const LISTS = ["dependencies", "devDependencies", "optionalDependencies"];
 const LOCKS = ["**/{package-lock.json,npm-shrinkwrap.json,yarn.lock,pnpm-lock.yaml,bun.lock}"];
 const LOCAL = /\bhttps?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)[:/]/;
 
+// The path in "file:../a" or, as npm also accepts, in "../a".
+const PATH = /^(?:(?:file|link|portal):(.*)|((?:\.\.?|~)?\/.*))$/;
+
 function manifest({ file, data, folder }) {
   return LISTS.flatMap((list) =>
     textEntries(data[list]).flatMap(([name, value]) => {
-      const target = /^(?:file|link|portal):(.*)$/.exec(value)?.[1];
+      const [, named, bare] = PATH.exec(value) ?? [];
+      const target = named ?? bare;
       if (target === undefined) return [];
       const isAbsolute = /^(\/|~|[A-Za-z]:)/.test(target);
       // Inside the repository a build can create the folder.
