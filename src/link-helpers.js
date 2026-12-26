@@ -25,10 +25,16 @@ function resolve(from, target) {
   return clean.startsWith("..") ? null : clean;
 }
 
+// VuePress and others use docs/README.md as the first page of a website, with
+// settings between --- at the top. There /guide/ is a page of the website.
+const isWebsite = ({ path, text }) => /^docs\//.test(path) && /^---\r?\n/.test(text);
+
 // The links that lead to a path of the repository, as { target, line, path }.
 export function localLinks(file) {
+  const website = isWebsite(file);
   return links(file.text)
     .filter(({ target }) => !isElsewhere(target) && !isTemplate(target))
+    .filter(({ target }) => !(website && target.startsWith("/")))
     .map((link) => ({ ...link, path: resolve(file.path, link.target) }))
     .filter(({ path }) => path !== null && path !== ".");
 }

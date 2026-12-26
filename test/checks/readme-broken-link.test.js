@@ -59,3 +59,10 @@ test("things that are not known", () => {
   assert.deepEqual(findings(check, { "README.md": "[a](lib/a.md) [b](docs2/a.md)" }, linked), []);
   assert.deepEqual(findings(check, { "packages/a/README.md": "[a](no.md)" }), [], "only the main READMEs");
 });
+
+test("links of a website in docs", () => {
+  const settings = "---\nhome: true\n---\n";
+  assert.deepEqual(lines(check, { "docs/README.md": `${settings}[a](/guide/)\n[b](no.md)` }), [5]);
+  assert.deepEqual(lines(check, { "docs/README.md": "[a](/guide/)" }), [1]);
+  assert.deepEqual(lines(check, { "README.md": `${settings}[a](/guide/)` }), [4]);
+});
