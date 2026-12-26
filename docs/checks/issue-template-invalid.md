@@ -8,7 +8,7 @@ In `.github/ISSUE_TEMPLATE`:
 
 - Templates (`.md`) without `name` or `about` at the top.
 - Forms (`.yml`) without `name`, `description` or `body`, or with nothing to fill in.
-- Names of 3 characters or less.
+- Names of fewer than 3 characters.
 - Fields with an unknown type, no label, an id that is repeated or not valid, or the same label as another field when neither has an id.
 - Options that are missing, repeated, called `None`, or that YAML reads as true or false, such as `Yes`.
 - Contact links in `config.yml` without `name`, `url` or `about`.
