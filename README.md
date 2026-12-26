@@ -49,7 +49,7 @@ jobs:
 
 There are no releases yet. To keep it from changing, replace `main` with the full id of a commit.
 
-## Turn off what you do not want
+## Change what it reports
 
 In `.repo-checkup.yml`, at the top of the repository:
 
@@ -58,7 +58,11 @@ off:
   - workflow-permissions
 ignore:
   - vendor/**
+severity:
+  readme-broken-link: error
 ```
+
+`severity` changes the level of a check to `note`, `warning` or `error`.
 
 For a single line, add a comment to it, or alone on the line above:
 
