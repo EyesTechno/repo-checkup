@@ -18,7 +18,7 @@ const MAX_BYTES = 1024 * 1024;
 const LOCKFILE = /(^|\/)(package-lock|npm-shrinkwrap)\.json$/;
 const KINDS = { 120000: "symlink", 160000: "submodule" };
 
-function git(path, args, extra) {
+function git(path, args, extra, input) {
   const env = { ...process.env };
   // Set inside hooks, where they would point to another repository.
   for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"]) delete env[name];
@@ -32,7 +32,8 @@ function git(path, args, extra) {
     encoding: "utf8",
     env: { ...env, ...extra },
     maxBuffer: 256 * MAX_BYTES,
-    stdio: ["ignore", "pipe", "pipe"],
+    input,
+    stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
   });
 }
 
@@ -194,6 +195,23 @@ export function createFacts(root) {
   return {
     lineEnds: (path) => lineEnds().get(path) ?? null,
     ignored,
+    ignoreRules(paths) {
+      if (!paths.length) return new Map();
+      const names = ["-c", "core.ignoreCase=false", "-c", "core.excludesFile="];
+      const options = ["check-ignore", "--verbose", "--no-index", "-z", "--stdin"];
+      let parts = [];
+      try {
+        parts = git(root, [...names, ...options], {}, paths.map((path) => `${path}\0`).join("")).split("\0");
+      } catch {
+        // It gives up at a path under a link. Then the rules are not known.
+      }
+      const found = new Map();
+      for (let i = 0; i + 3 < parts.length; i += 4) {
+        const [file, line, pattern, path] = parts.slice(i, i + 4);
+        found.set(path, { file, line: Number(line), pattern });
+      }
+      return found;
+    },
     ignores(path) {
       try {
         git(root, ["-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", "--", path]);

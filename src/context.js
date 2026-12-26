@@ -50,7 +50,13 @@ class RepoFile {
   }
 }
 
-const NO_FACTS = { lineEnds: () => null, ignored: () => [], ignores: () => false, target: () => null };
+const NO_FACTS = {
+  lineEnds: () => null,
+  ignored: () => [],
+  ignoreRules: () => new Map(),
+  ignores: () => false,
+  target: () => null,
+};
 const inModules = (path) => /(^|\/)node_modules\//.test(path);
 
 // What a check can see. `entries` are { path, kind, executable } with kind
@@ -101,6 +107,9 @@ export function createContext(entries, read, facts = NO_FACTS) {
     get ignored() {
       return facts.ignored();
     },
+    // The rule that excludes each of those paths, as a map from the path to
+    // { file, line, pattern }. A path is not there if its rule is not known.
+    ignoreRules: (some) => facts.ignoreRules(some),
     // If a .gitignore excludes a path, tracked or not. True when in doubt.
     ignores: (path) => facts.ignores(path),
     // The same context, with `files` limited to the ones a check cares about.

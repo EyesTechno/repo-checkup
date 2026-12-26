@@ -6,6 +6,7 @@ import { runChecks } from "../src/run.js";
 // about a file:
 //   { path: "link", kind: "symlink", target: "a.txt" }
 //   { path: "run.sh", executable: true, lineEnds: "crlf", ignored: true }
+// "ignored" can also be the rule: { file: ".gitignore", line: 1, pattern: "*.sh" }
 // `ignores` says which paths a .gitignore excludes, for files that do not exist.
 export function contextOf(files, others = [], ignores = () => false) {
   const entries = new Map(Object.keys(files).map((path) => [path, { path, kind: "file" }]));
@@ -14,6 +15,8 @@ export function contextOf(files, others = [], ignores = () => false) {
   return createContext(all, (path) => files[path] ?? null, {
     lineEnds: (path) => entries.get(path).lineEnds ?? null,
     ignored: () => all.filter(({ ignored }) => ignored).map(({ path }) => path),
+    ignoreRules: (paths) =>
+      new Map(paths.map((path) => [path, entries.get(path).ignored]).filter(([, rule]) => rule.pattern)),
     ignores,
     target: (path) => entries.get(path).target ?? null,
   });

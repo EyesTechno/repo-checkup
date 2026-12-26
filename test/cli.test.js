@@ -292,6 +292,9 @@ test("git tells the mode, the line ends and what is ignored", (t) => {
   const ends = ["a.sh", "b.txt", "c.txt", "d.bin", "none"].map(facts.lineEnds);
   assert.deepEqual(ends, ["crlf", "mixed", "lf", null, null]);
   assert.deepEqual(facts.ignored(), ["sub/log.txt"]);
+  const rule = { file: ".gitignore", line: 1, pattern: "log.txt" };
+  assert.deepEqual([...facts.ignoreRules(["sub/log.txt", "c.txt"])][0], ["sub/log.txt", rule]);
+  assert.equal(facts.ignoreRules([]).size, 0);
   assert.ok(facts.ignores("dist/cli.js") && facts.ignores("sub/log.txt"));
   assert.ok(!facts.ignores("src/cli.js"));
 });

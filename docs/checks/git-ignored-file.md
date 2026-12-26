@@ -4,9 +4,9 @@ Severity: note.
 
 ## What it finds
 
-Files that are in git although a `.gitignore` of the repository excludes them. There is one finding for each folder.
+Files that are in git although a `.gitignore` of the repository excludes them. There is one finding for each rule, on its line of the `.gitignore`.
 
-These are left out: `.gitkeep` and similar files, folders for tests, `node_modules`, and the settings of editors in `.vscode` and `.idea`, which are often added by hand on purpose.
+These are left out: `.gitkeep` and similar files, models such as `.env.example`, folders for tests, `node_modules`, and the settings of editors in `.vscode` and `.idea`, which are often added by hand on purpose. So are rules that exclude everything, such as `/*`, because then every file is chosen by hand.
 
 ## Why it matters
 
@@ -27,8 +27,8 @@ If it should, add an exception below the rule:
 !important.log
 ```
 
-`git check-ignore -v --no-index path/to/file` shows which rule excludes it.
+An exception does not work if the rule excludes the whole folder, as `logs/` does. Write `logs/*` instead, and the exception below. `git ls-files -ci --exclude-standard` lists all the files.
 
 ## When to turn it off
 
-If you add ignored files on purpose with `git add --force`.
+If you add ignored files on purpose with `git add --force`. For one rule, write the comment `# repo-checkup-ignore: git-ignored-file` above it.
