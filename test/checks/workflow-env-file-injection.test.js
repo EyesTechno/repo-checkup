@@ -7,7 +7,7 @@ const PATH = ".github/workflows/a.yml";
 const at = (value, ...script) =>
   lines(check, {
     [PATH]: [
-      "on: issue_comment",
+      "on: [issue_comment, pull_request]",
       "jobs:",
       "  a:",
       "    env:",

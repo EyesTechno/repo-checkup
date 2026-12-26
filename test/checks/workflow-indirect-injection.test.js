@@ -4,7 +4,7 @@ import check from "../../checks/workflow-indirect-injection.js";
 import { findings, lines } from "../context.js";
 
 const PATH = ".github/workflows/a.yml";
-const at = (...text) => lines(check, { [PATH]: ["on: issues", ...text].join("\n") });
+const at = (...text) => lines(check, { [PATH]: ["on: [issues, pull_request]", ...text].join("\n") });
 
 test("variables of the step, the job and the workflow", () => {
   const text = [

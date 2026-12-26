@@ -5,7 +5,7 @@ import { findings, lines } from "../context.js";
 
 const inRun = (expression) =>
   lines(check, {
-    ".github/workflows/a.yml": `on: issues\njobs:\n  a:\n    steps:\n      - run: |\n          date\n          echo "\${{ ${expression} }}"\n`,
+    ".github/workflows/a.yml": `on: [issues, pull_request_target]\njobs:\n  a:\n    steps:\n      - run: |\n          date\n          echo "\${{ ${expression} }}"\n`,
   }).length === 1;
 
 test("text that strangers write", () => {
@@ -46,7 +46,7 @@ test("values that they cannot choose, or that are not printed", () => {
 
 test("one finding for each place, with its line", () => {
   const steps = [
-    "on: issues",
+    "on: [issues, pull_request_target]",
     "jobs:",
     "  a:",
     "    steps:",
@@ -115,6 +115,18 @@ test("a quoted block is safe for JSON, but not for text with several lines", () 
   assert.deepEqual(at("toJSON(github)", "'END'"), []);
   assert.deepEqual(at("toJSON(github)", "END"), [7]);
   assert.deepEqual(at("github.event.issue.body", "'END'"), [7]);
+});
+
+test("github.head_ref is empty without a pull request", () => {
+  const at = (on) =>
+    lines(check, {
+      ".github/workflows/a.yml": `on: ${on}\njobs:\n  a:\n    steps:\n      - run: echo \${{ github.head_ref || github.ref_name }}\n`,
+    });
+  assert.deepEqual(at("push"), []);
+  assert.deepEqual(at("{ push: { branches: [main] }, workflow_dispatch: }"), []);
+  for (const on of ["[push, pull_request]", "pull_request_target", "[push, workflow_call]"]) {
+    assert.deepEqual(at(on), [5], on);
+  }
 });
 
 test("workflows that strangers cannot start", () => {
