@@ -98,3 +98,31 @@ test("steps that run in parallel", () => {
   ];
   assert.deepEqual(lines(check, { ".github/workflows/a.yml": text.join("\n") }), [8]);
 });
+
+test("a quoted block is safe for JSON, but not for text with several lines", () => {
+  const script = (expression, mark) => [
+    "on: issues",
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - run: |",
+    `          cat > x.json << ${mark}`,
+    `          \${{ ${expression} }}`,
+    "          END",
+    "          date",
+  ];
+  const at = (...args) => lines(check, { ".github/workflows/a.yml": script(...args).join("\n") });
+  assert.deepEqual(at("toJSON(github)", "'END'"), []);
+  assert.deepEqual(at("toJSON(github)", "END"), [7]);
+  assert.deepEqual(at("github.event.issue.body", "'END'"), [7]);
+});
+
+test("workflows that strangers cannot start", () => {
+  const at = (on) =>
+    lines(check, {
+      ".github/workflows/a.yml": `on: ${on}\njobs:\n  a:\n    steps:\n      - run: \${{ toJSON(github) }}\n`,
+    });
+  assert.deepEqual(at("[schedule, workflow_dispatch]"), []);
+  assert.deepEqual(at("[schedule, issues]"), [5]);
+  assert.deepEqual(at("workflow_call"), [5]);
+});
