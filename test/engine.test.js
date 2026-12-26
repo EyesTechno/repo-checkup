@@ -24,6 +24,15 @@ test("globs", () => {
   assert.ok(!match("a.js", "abjs"));
 });
 
+test("what a path has to contain is not taken from between braces", () => {
+  const all = ["ab.js", "a/long-name.js", "b/c.js", "long-name.js"];
+  const found = (glob) => all.filter(matcher([glob]));
+  assert.deepEqual(found("**/{long-name,ab}.js"), ["ab.js", "a/long-name.js", "long-name.js"]);
+  assert.deepEqual(found("**/{c,{long-name,x}}.*"), ["a/long-name.js", "b/c.js", "long-name.js"]);
+  assert.deepEqual(found("**/long*.js"), ["a/long-name.js", "long-name.js"]);
+  assert.deepEqual(found("**"), all);
+});
+
 test("both ways to read a glob agree", () => {
   const globs = ["**/a.{yml,yaml}", "a/*", "a/**", "?.b", "**/a/**", "{a,b/}c", "a{b", "*.b", "a**b", "{a,{b,c}/}*"];
   const paths = ["a.yml", "a/b", "a/b/c", "x.b", "/.b", "a", "c/a/d", "b/c", "ab", "a/x/b", "c/a.yaml", ""];
