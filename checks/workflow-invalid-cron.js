@@ -23,7 +23,7 @@ function values(text, field) {
   const all = new Set();
   for (const part of text.split(",")) {
     const [, from, to, step] = /^(\*|\w+)(?:-(\w+))?(?:\/(\d+))?$/.exec(part) ?? [];
-    if (from === undefined || (from === "*" && to) || step === "0") return;
+    if (from === undefined || (from === "*" && to) || Number(step) === 0) return;
     const first = from === "*" ? field.min : number(from, field);
     const last = to ? number(to, field) : from === "*" || step ? field.max : first;
     if (![first, last].every((value) => value >= field.min && value <= field.max)) return;
@@ -36,7 +36,10 @@ function problem(cron) {
   if (typeof cron !== "string") return;
   const text = cron.trim();
   if (text.startsWith("@")) {
-    return { message: `GitHub does not support "${text}".`, fix: 'Write the five fields, such as "17 4 * * *".' };
+    return {
+      message: `GitHub does not support "${text}".`,
+      fix: 'Write the five fields, such as "17 4 * * *".',
+    };
   }
   const parts = text.split(/\s+/);
   if (parts.length !== 5) {
