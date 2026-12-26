@@ -41,6 +41,8 @@ export function runChecks(checks, context, options = {}) {
       continue;
     }
     const level = severity[check.id] ?? check.severity;
+    // With a YAML alias, a check finds the same line once for each place that uses it.
+    const seen = new Set();
     for (const { file, line, message, fix } of found) {
       if (skipped(file)) continue;
       const comment = ignoredBy(context.file(file)?.lines ?? [], line, check.id);
@@ -49,6 +51,9 @@ export function runChecks(checks, context, options = {}) {
         continue;
       }
       if (changed && !changed.has(file)) continue;
+      const key = JSON.stringify([file, line, message]);
+      if (seen.has(key)) continue;
+      seen.add(key);
       findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix });
     }
   }
