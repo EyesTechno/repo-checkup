@@ -1,6 +1,5 @@
-import { isObject, WORKFLOWS } from "../src/workflow.js";
-
-const FILTERS = ["paths", "paths-ignore"];
+import { pathFilters } from "../src/workflow-path-helpers.js";
+import { WORKFLOWS } from "../src/workflow.js";
 
 // What the paths of git never have: a slash at the start, two together, or a dot as a folder.
 const IMPOSSIBLE = /^!?(\/|\.\.?\/)|\/\/|\/\.\.?\//;
@@ -8,16 +7,9 @@ const IMPOSSIBLE = /^!?(\/|\.\.?\/)|\/\/|\/\.\.?\//;
 const correct = (pattern) => pattern.replace(/^(!?)(\.?\/)+/, "$1").replace(/\/(\.?\/)+/g, "/");
 
 function check(file) {
-  const on = file.yaml.data?.on;
-  if (!isObject(on)) return [];
-  return Object.entries(on)
-    .flatMap(([event, options]) =>
-      FILTERS.map((filter) => ({ list: options?.[filter], path: ["on", event, filter] })),
-    )
-    .flatMap(({ list, path }) =>
-      Array.isArray(list) ? list.map((pattern, i) => ({ pattern, path: [...path, i] })) : [],
-    )
-    .filter(({ pattern }) => typeof pattern === "string" && IMPOSSIBLE.test(pattern))
+  return pathFilters(file)
+    .flatMap(({ entries }) => entries)
+    .filter(({ pattern }) => IMPOSSIBLE.test(pattern))
     .map(({ pattern, path }) => ({
       file: file.path,
       line: file.yaml.line(path),
