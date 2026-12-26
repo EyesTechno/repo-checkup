@@ -4,7 +4,8 @@ const KINDS = [
   { name: /^(\.DS_Store|Thumbs\.db)$/, what: "The system made this file to show the folder", always: true },
   { name: /^desktop\.ini$/, what: "Windows made this file to show the folder" },
   { name: /^\..*\.sw[op]$/, what: "This is a temporary copy made by the Vim editor" },
-  { name: /\.(orig|rej)$/, what: "This file was left by a merge or a patch" },
+  // Cargo adds Cargo.toml.orig to every package, so a copy of one has it.
+  { name: /(?<!^Cargo\.toml)\.(orig|rej)$/, what: "This file was left by a merge or a patch" },
   { name: /\.py[co]$/, what: "Python made this file, and makes it again when it needs it" },
 ];
 

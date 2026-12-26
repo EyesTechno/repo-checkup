@@ -27,4 +27,5 @@ test("test data can have them, except the ones of the system", () => {
 
 test("names that only look similar", () => {
   assert.deepEqual(found("origin.js", "a.original", "swp", "a.py", "DS_Store.md", "assets/icon.swp"), []);
+  assert.deepEqual(found("vendor/a/Cargo.toml.orig"), []);
 });
