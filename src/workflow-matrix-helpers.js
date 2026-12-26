@@ -24,6 +24,11 @@ export function matrixValues({ job, path }, name) {
   });
 }
 
-// The name in a text that is just ${{ matrix.<name> }}.
-export const matrixName = (text) =>
-  /^\s*\$\{\{\s*matrix\.([\w-]+(?:\.[\w-]+)*)\s*\}\}\s*$/.exec(String(text))?.[1];
+// The parts of a text with one ${{ matrix.<name> }}, as { before, name, after },
+// or undefined. The name can be written as matrix['<name>'] too.
+export function matrixParts(text) {
+  const [, before, inside, after] = /^\s*([^$]*)\$\{\{([^{}]*)\}\}([^$]*?)\s*$/.exec(text) ?? [];
+  const plain = inside?.replace(/\[\s*'([\w-]+)'\s*\]/g, ".$1").trim();
+  const name = /^matrix\.([\w-]+(?:\.[\w-]+)*)$/.exec(plain)?.[1];
+  return name && { before, name, after };
+}

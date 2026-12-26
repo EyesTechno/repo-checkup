@@ -1,4 +1,4 @@
-import { matrixName, matrixValues } from "../src/workflow-matrix-helpers.js";
+import { matrixParts, matrixValues } from "../src/workflow-matrix-helpers.js";
 import { isObject, jobs, WORKFLOWS } from "../src/workflow.js";
 
 const UBUNTU = "ubuntu-24.04 or ubuntu-latest";
@@ -32,8 +32,15 @@ function labels(owner, value, path) {
   if (isObject(value)) return value.group ? [] : labels(owner, value.labels, [...path, "labels"]);
   if (typeof value !== "string") return [];
 
-  const name = matrixName(value);
-  if (name) return matrixValues(owner, name).flatMap((item) => labels({ job: {} }, item.value, item.path));
+  const parts = matrixParts(value);
+  if (parts) {
+    const { before, name, after } = parts;
+    return matrixValues(owner, name).flatMap((item) =>
+      before || after
+        ? { label: `${before}${item.value}${after}`, path: item.path }
+        : labels({ job: {} }, item.value, item.path),
+    );
+  }
   if (!value.includes("${{")) return [{ label: value, path }];
   // The texts in an expression, except the ones that are only compared.
   const results = value.replace(/[=!]=\s*'[^']*'|'[^']*'\s*[=!]=/g, "");
