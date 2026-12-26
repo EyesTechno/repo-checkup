@@ -22,5 +22,6 @@ export function text({ findings, checks, files, color }) {
     .filter(count)
     .map((level) => amount(count(level), level))
     .join(", ");
-  return `${blocks.join("\n\n")}\n\n${total}, ${ran}.\n`;
+  const more = `To know more about one, use its name: --explain ${findings[0].check}`;
+  return `${blocks.join("\n\n")}\n\n${total}, ${ran}.\n${more}\n`;
 }

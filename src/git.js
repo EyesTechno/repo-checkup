@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdtempSync,
   readFileSync,
@@ -42,10 +43,14 @@ export function findRoot(path) {
     return realpathSync(git(path, ["rev-parse", "--show-toplevel"]).replace(/\r?\n$/, ""));
   } catch (error) {
     if (error.code === "ENOENT" && error.path === "git") throw new Error("git is not installed");
+    if (!existsSync(path)) throw new Error(`there is no folder called "${path}"`);
     const reason = String(error.stderr ?? "")
       .trim()
       .split("\n")[0];
-    throw new Error(`cannot read a git repository at ${path}${reason ? ` (${reason})` : ""}`);
+    const hint = reason.includes("not a git repository")
+      ? ". Run it in the folder of a project that uses git, or write the path of one"
+      : "";
+    throw new Error(`cannot read a git repository at ${path}${reason ? ` (${reason})` : ""}${hint}`);
   }
 }
 

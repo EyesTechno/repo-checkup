@@ -21,7 +21,8 @@ const show = (format, changes = {}) =>
 test("text", () => {
   assert.equal(
     show(text),
-    "note a b.md:3 a-check\n  Bad.\n  Fix: Do it.\n\n1 note, 1 check run on 1 tracked file.\n",
+    "note a b.md:3 a-check\n  Bad.\n  Fix: Do it.\n\n1 note, 1 check run on 1 tracked file.\n" +
+      "To know more about one, use its name: --explain a-check\n",
   );
   assert.equal(
     text({ findings: [], checks, files: 2 }),
