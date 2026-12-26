@@ -20,7 +20,7 @@ const RECORD = /(^|\/)(archived?|old|legacy|change-?logs?|history|news|release-?
 const FORM = /(^|\/)(issue_template|pull_request_template)(\/|\.md$)/i;
 
 // The programs that make a website read the settings of a page between --- at its top.
-const isForWebsite = ({ text }) => /^---\r?\n/.test(text);
+export const isForWebsite = ({ text }) => /^---\r?\n/.test(text);
 
 const isPage = ({ path }) =>
   !isTest(path) && !isFromElsewhere(path) && !RECORD.test(path) && !FORM.test(path);
