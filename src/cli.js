@@ -54,6 +54,24 @@ function oneOf(name, value, allowed) {
   return value;
 }
 
+// The names that share the most words with one that does not exist.
+function similarNames(wrong, ids) {
+  const words = wrong.split("-").filter((word) => word.length > 2);
+  const shared = (id) => words.filter((word) => id.includes(word)).length;
+  return ids
+    .filter((id) => shared(id) > 0)
+    .sort((a, b) => shared(b) - shared(a))
+    .slice(0, 3);
+}
+
+// There are too many checks to write them all in an error.
+function checkName(option, id, ids) {
+  if (ids.includes(id)) return id;
+  const similar = similarNames(id, ids);
+  const hint = similar.length ? ` Did you mean ${similar.join(", ")}?` : "";
+  throw new Error(`${option}: there is no check called "${id}".${hint} --list shows them all`);
+}
+
 async function run(args, stdout, stderr) {
   // Only as the first argument. For a folder with that name, write ./mcp.
   if (args[0] === "mcp" && !args.includes("--help") && !args.includes("-h")) {
@@ -81,14 +99,14 @@ async function run(args, stdout, stderr) {
 
   const ids = all.map(({ id }) => id);
   if (values.explain !== undefined) {
-    stdout.write(readDocs(oneOf("--explain", values.explain, ids)));
+    stdout.write(readDocs(checkName("--explain", values.explain, ids)));
     return 0;
   }
 
   if (positionals.length > 1) throw new Error("only one folder can be checked at a time");
   const format = FORMATS[oneOf("--format", values.json ? "json" : values.format, Object.keys(FORMATS))];
   const level = oneOf("--fail-on", values["fail-on"], LEVELS);
-  for (const id of values.only) oneOf("--only", id, ids);
+  for (const id of values.only) checkName("--only", id, ids);
 
   const root = findRoot(positionals[0] ?? ".");
   const { checks, files, findings, failures } = checkup(root, all, {

@@ -189,10 +189,12 @@ test("mistakes exit with 2", async (t) => {
   t.after(() => rmSync(outside, { recursive: true }));
   const cases = [
     [[root], /no check called "nope"/],
-    [[outside], /cannot read a git repository/],
+    [[outside], /cannot read a git repository.*Run it in the folder of a project that uses git/],
+    [[join(outside, "nope")], /there is no folder called ".*nope"/],
     [["--format", "xml"], /--format must be one of/],
     [["--fail-on", "all"], /--fail-on must be one of/],
-    [["--only", "nope"], /--only must be one of/],
+    [["--only", "nope"], /--only: there is no check called "nope"\. --list shows them all/],
+    [["--only", "readme-link"], /Did you mean [\w-]+, readme-broken-link, [\w-]+\?/],
     [["--wat"], /wat/],
     [["a", "b"], /only one folder/],
   ];
@@ -215,7 +217,7 @@ test("explains a check", async () => {
   assert.match(stdout, /^# workflow-syntax\n[^]*## How to fix it/);
   assert.equal(code, 0);
   const wrong = await run("--explain", "../../README");
-  assert.match(wrong.stderr, /--explain must be one of/);
+  assert.match(wrong.stderr, /--explain: there is no check called/);
   assert.equal(wrong.code, 2);
 });
 
