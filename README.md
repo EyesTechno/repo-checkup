@@ -46,14 +46,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: EyesTechno/repo-checkup@main
+      - uses: EyesTechno/repo-checkup@v0.1.0
         with:
           fail-on: warning
 ```
 
 The summary of the job lists every problem. They are also annotations, which GitHub shows next to the changed lines of a pull request, but only the first 10 of each level.
 
-There are no releases yet. To keep it from changing, replace `main` with the full id of a commit.
+New versions can add checks, so the example uses a fixed one. The [releases](https://github.com/EyesTechno/repo-checkup/releases) say what changes.
 
 ## Before each commit
 
@@ -62,7 +62,7 @@ With [pre-commit](https://pre-commit.com), in `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/EyesTechno/repo-checkup
-    rev: "" # "pre-commit autoupdate --bleeding-edge" writes the last commit here
+    rev: v0.1.0
     hooks:
       - id: repo-checkup
         args: [--fail-on, warning]
