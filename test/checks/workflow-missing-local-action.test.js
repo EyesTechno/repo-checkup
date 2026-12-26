@@ -62,3 +62,12 @@ test("composite actions only when the path is exact", () => {
   assert.deepEqual(action("$/build"), [4]);
   assert.deepEqual(action("./build"), []);
 });
+
+test("an action that npm installs", () => {
+  const at = (uses) =>
+    lines(check, {
+      ".github/workflows/a.yml": `on: push\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n      - run: npm ci\n      - uses: ${uses}\n`,
+    });
+  assert.deepEqual(at("./node_modules/@owner/deploy"), []);
+  assert.deepEqual(at("./deploy"), [7]);
+});

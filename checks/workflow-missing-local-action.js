@@ -15,6 +15,8 @@ function stepsWithoutMore(steps) {
 }
 
 function missingAction(path, has) {
+  // npm puts it there, in a step before this one.
+  if (/^node_modules\//.test(path)) return;
   const names = ["action.yml", "action.yaml", "Dockerfile"];
   if (names.some((name) => has(inFolder(path, name)))) return;
   return !path || has(path)
