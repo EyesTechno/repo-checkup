@@ -6,7 +6,7 @@ Severity: error.
 
 - GitHub and npm tokens with a correct checksum.
 - GitHub fine-grained, GitLab and Slack tokens, live Stripe keys and AWS secret keys.
-- Private keys that are not in a folder for tests, examples or docs.
+- Private keys, except in tests, examples and docs, or next to a certificate for `localhost` or another [name that is only for tests](https://www.rfc-editor.org/rfc/rfc2606).
 
 It never shows the value, only the file and the line. If a token is part of a name or a path, every check writes it as `ghp_***`. It looks at the tracked files as they are now, not at the history, and only at formats that are hard to confuse with something else.
 
