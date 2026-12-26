@@ -8,7 +8,7 @@ In the `CODEOWNERS` file that GitHub uses:
 
 - Owners that are not `@name`, `@organization/team` or an email address.
 - Paths with `!` or `[ ]`, which work in `.gitignore` but not here.
-- Paths that match no tracked file. Capital letters count.
+- Paths that match no tracked file. Capital letters count. A name with `*` in a folder that exists, such as `src/go.*`, is left out, because it can be there for files that come later.
 - Lines above a `*`: the last line that covers a file is the only one that counts.
 
 Also a second `CODEOWNERS`, which is never read. GitHub uses the first it finds in `.github`, the main folder and `docs`.
