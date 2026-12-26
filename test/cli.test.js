@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createFacts, createReader, findRoot, trackedEntries } from "../src/git.js";
+import { parseYaml } from "../src/yaml.js";
 import { createRepo, git, run } from "./repo.js";
 
 const summary = (stdout) =>
@@ -148,6 +149,13 @@ test("explains a check", async () => {
   const wrong = await run("--explain", "../../README");
   assert.match(wrong.stderr, /--explain must be one of/);
   assert.equal(wrong.code, 2);
+});
+
+test("the hook for pre-commit runs a command that exists", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const [hook] = parseYaml(read(".pre-commit-hooks.yaml")).data;
+  assert.ok(Object.hasOwn(JSON.parse(read("package.json")).bin, hook.entry));
+  assert.equal(hook.pass_filenames, false, "only one folder can be checked at a time");
 });
 
 test("links are never followed", { skip: process.platform === "win32" }, (t) => {

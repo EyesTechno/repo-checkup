@@ -55,6 +55,19 @@ The summary of the job lists every problem. They are also annotations, which Git
 
 There are no releases yet. To keep it from changing, replace `main` with the full id of a commit.
 
+## Before each commit
+
+With [pre-commit](https://pre-commit.com), in `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/EyesTechno/repo-checkup
+    rev: "" # "pre-commit autoupdate --bleeding-edge" writes the last commit here
+    hooks:
+      - id: repo-checkup
+        args: [--fail-on, warning]
+```
+
 ## Change what it reports
 
 In `.repo-checkup.yml`, at the top of the repository:

@@ -1,0 +1,9 @@
+- id: repo-checkup
+  name: repo-checkup
+  description: Checks the repository, says what is wrong and how to fix it
+  language: node
+  entry: repo-checkup
+  # It looks at the whole repository, not at a list of files.
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, pre-merge-commit, pre-push, manual]
