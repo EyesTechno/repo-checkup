@@ -39,7 +39,7 @@ test("jobs that are not in needs", () => {
     "    if: needs.a.outputs.x",
     "  c:",
     "    needs: [b]",
-    "    if: ${{ needs.a.outputs.x }}",
+    "    name: ${{ needs.a.outputs.x }}",
   ];
   assert.deepEqual(at(...text), [11]);
 });
@@ -110,4 +110,25 @@ test("text that only looks like one", () => {
     "      - run: ${{ join(needs.*.result) }} ${{ toJSON(steps) }}",
   ];
   assert.deepEqual(at(...text), []);
+});
+
+test("the condition of a job also knows the jobs that its needs need", () => {
+  const text = (...last) => [
+    "  first:",
+    "    outputs: { ok: yes }",
+    "  second:",
+    "    needs: first",
+    "  third:",
+    "    needs: [second]",
+    "  fourth:",
+    "    needs: third",
+    ...last,
+  ];
+  // Seen in runs of electron/electron and python-poetry/poetry: these jobs do run.
+  assert.deepEqual(at(...text("    if: needs.first.outputs.ok == 'yes'")), []);
+  assert.deepEqual(at(...text("    if: needs.first.outputs.no == 'yes'")).length, 1, "an output that is not there");
+  assert.deepEqual(at(...text("    env:", "      A: ${{ needs.first.outputs.ok }}")).length, 1);
+  assert.deepEqual(at(...text("    steps:", "      - if: needs.first.outputs.ok", "        run: a")).length, 1);
+  const circle = ["  a:", "    needs: b", "    if: needs.c.result", "  b:", "    needs: a"];
+  assert.equal(at(...circle).length, 1, "it ends when they need each other");
 });
