@@ -22,6 +22,9 @@ export function jobs(file) {
     .map(([id, job]) => ({ id, job, path: ["jobs", id] }));
 }
 
+// If a job or a step is turned off with "if: false", so it cannot fail.
+export const isOff = (value) => /^\s*(?:\$\{\{\s*false\s*\}\}|false)\s*$/.test(value.if);
+
 // The steps of each job, or of a composite action, as { id, job, path, steps }.
 // Each step is { step, path }. The ones inside "parallel" are in the same list.
 export function stepLists(file) {
