@@ -66,3 +66,16 @@ test("links of a website in docs", () => {
   assert.deepEqual(lines(check, { "docs/README.md": "[a](/guide/)" }), [1]);
   assert.deepEqual(lines(check, { "README.md": `${settings}[a](/guide/)` }), [4]);
 });
+
+test("one finding for each folder that is not there", () => {
+  const text = "[a](api/a.md)\n[b](api/v2/b.md)\n[c](docs/no.md)\n[d](docs/none.md)\n[e](img/e.png)\n[f](api/c.md)\n";
+  const found = findings(check, { ...others, "README.md": text });
+  assert.deepEqual(
+    found.map(({ line }) => line),
+    [1, 3, 4, 5],
+  );
+  assert.match(found[0].message, /"api\/a\.md" .* The folder "api" is not there, and 2 more links lead to it\.$/);
+  assert.match(found[1].message, /not in the repository\.$/);
+  const two = findings(check, { "README.md": "[a](api/a.md) [b](api/b.md)" });
+  assert.match(two[0].message, /1 more link leads to it\.$/);
+});

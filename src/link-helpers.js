@@ -56,14 +56,32 @@ function advice(file, { target, path }, { has, paths }) {
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
 }
 
-// The findings for links to files that are not there. "counts" can leave some out.
+// The first folder of a path that is not there, or undefined if only the file is missing.
+function missingFolder(path, has) {
+  const parts = path.split("/");
+  const folders = parts.slice(1).map((_, i) => parts.slice(0, i + 1).join("/"));
+  return folders.find((folder) => !has(folder));
+}
+
+// The end of the message when several links lead to a folder that is not there.
+function aboutOthers(others, folder) {
+  if (!others.length) return "";
+  const links = others.length === 1 ? "1 more link leads" : `${others.length} more links lead`;
+  return ` The folder "${folder}" is not there, and ${links} to it.`;
+}
+
+// The findings for links to files that are not there, with one for each missing folder.
+// "counts" can leave some links out.
 export function brokenLinks(file, context, counts = () => true) {
-  return localLinks(file)
-    .filter((link) => !context.has(link.path) && counts(link))
-    .map((link) => ({
+  const broken = localLinks(file).filter((link) => !context.has(link.path) && counts(link));
+  const groups = Map.groupBy(broken, (link) => missingFolder(link.path, context.has) ?? link);
+  return [...groups].map(([folder, [link, ...others]]) => {
+    const problem = `The link to "${link.target}" leads to a file that is not in the repository.`;
+    return {
       file: file.path,
       line: link.line,
-      message: `The link to "${link.target}" leads to a file that is not in the repository.`,
+      message: problem + aboutOthers(others, folder),
       fix: advice(file, link, context),
-    }));
+    };
+  });
 }

@@ -10,6 +10,8 @@ These are left out, because their links often start in another place: folders fo
 
 For the main README there is [readme-broken-link](readme-broken-link.md).
 
+If several links of a file lead to a folder that is not there, it is one finding.
+
 ## Why it matters
 
 Readers get an error page or a missing picture. When code moves to another folder, these are the links that nobody updates.
