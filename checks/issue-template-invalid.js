@@ -14,11 +14,11 @@ function repeated(values) {
 }
 
 function checkName(data, yaml, report) {
-  if (!isText(data.name) || [...data.name].length > 3) return;
+  if (!isText(data.name) || [...data.name.trim()].length >= 3) return;
   report(
     yaml.line(["name"]),
     `The name "${data.name}" is too short, so GitHub does not offer this template.`,
-    "Use a name with more than 3 characters.",
+    "Use a name with at least 3 characters.",
   );
 }
 

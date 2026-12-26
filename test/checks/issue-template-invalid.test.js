@@ -17,7 +17,7 @@ test("templates without what GitHub needs", () => {
     findings(check, at("bug.md", "---\nname:\nabout: ''\n---\n"))[0].message,
     /"name" and no "about"/,
   );
-  assert.deepEqual(lines(check, at("bug.md", "---\nabout: A bug\nname: Bug\n---\n")), [3], "short name");
+  assert.deepEqual(lines(check, at("bug.md", "---\nabout: A bug\nname: 버그\n---\n")), [3], "short name");
 });
 
 test("forms without what GitHub needs", () => {
@@ -60,6 +60,8 @@ test("templates that work", () => {
     findings(check, at("bug.md", "---\r\nname: 🐞 Bug\r\nabout: A bug\r\n---\r\n\r\nText\r\n")),
     [],
   );
+  assert.deepEqual(findings(check, at("bug.md", "---\nname: Bug\nabout: A bug\n---\n")), []);
+  assert.deepEqual(findings(check, { ...form(input("A")), ...at("faq.yml", "name: FAQ\ndescription: B\nbody:\n" + input("A")) }), []);
   assert.deepEqual(findings(check, at("config.yml", "blank_issues_enabled: false\n")), []);
   assert.deepEqual(findings(check, at("README.md", "# About these\n")), []);
   assert.deepEqual(findings(check, form(input("A", "a") + input("A", "b") + input("A"))), []);
