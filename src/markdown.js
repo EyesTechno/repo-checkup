@@ -69,6 +69,9 @@ const LINKS = [
   /<(?:img|a|source)\s[^>]{0,2000}?\b(?:src|href)\s*=\s*["']([^"']*)["']/gi,
 ];
 
+// In Markdown \_ is the same as _, but in HTML it is not.
+const withoutEscapes = (target) => target.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+
 // The targets of the links and images, as { target, line }.
 export function links(text) {
   const prose = withoutCode(text);
@@ -80,7 +83,8 @@ export function links(text) {
       const start = match.index + match[0].lastIndexOf(match[1]);
       line += prose.slice(from, start).split("\n").length - 1;
       from = start;
-      return { target: match[1].replace(/^<(.*)>$/, "$1").trim(), line };
+      const target = match[1].replace(/^<(.*)>$/, "$1").trim();
+      return { target: match[0].startsWith("<") ? target : withoutEscapes(target), line };
     });
   });
 }
