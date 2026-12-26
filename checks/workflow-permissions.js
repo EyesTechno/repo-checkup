@@ -13,6 +13,7 @@ function check(file) {
     .map(({ path }) => ({
       file: file.path,
       line: line(path),
+      severity: "warning",
       message: "The token can write to everything in the repository.",
       fix: 'Replace "write-all" with only the permissions that are used, for example "contents: read".',
     }));
@@ -29,7 +30,7 @@ function check(file) {
     {
       file: file.path,
       line: line(unlimited[0].path),
-      message: `No permissions are set for ${names}, so the token gets the default of the repository, which can include writing.`,
+      message: `No permissions are set for ${names}, so a setting of the repository decides if the token can write.`,
       fix: FIX,
     },
   ];
@@ -38,7 +39,7 @@ function check(file) {
 export default {
   id: "workflow-permissions",
   title: "Workflow that does not limit its token",
-  severity: "warning",
+  severity: "note",
   files: WORKFLOWS,
   run: ({ files }) => files.flatMap(check),
 };

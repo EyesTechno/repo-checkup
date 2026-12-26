@@ -14,6 +14,12 @@ test("no permissions", () => {
   assert.doesNotMatch(finding.message, /"a"/);
 });
 
+test("only write-all is a warning, because the default of a repository is not known", () => {
+  const level = (text) => findings(check, { ".github/workflows/a.yml": text }).map(({ severity }) => severity);
+  assert.deepEqual(level("on: push\njobs:\n  a:\n    runs-on: x\n"), ["note"]);
+  assert.deepEqual(level("on: push\npermissions: write-all\njobs:\n  a:\n    runs-on: x\n"), ["warning"]);
+});
+
 test("write-all", () => {
   assert.deepEqual(at("on: push\npermissions: write-all\njobs:\n  a:\n    runs-on: x\n"), [2]);
   assert.deepEqual(at("on: push\npermissions: {}\njobs:\n  a:\n    permissions: write-all\n"), [5]);

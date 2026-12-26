@@ -34,6 +34,8 @@ The severity is one of these:
 - `warning`: it will cause trouble, or it is a needless risk.
 - `note`: it would be better another way.
 
+If some findings of a check are worse than others, give them their own `severity`.
+
 `run` gets a context and returns a list of findings. It cannot read the disk, use the network or run programs.
 
 - `files`: the files that match `files` in the check.

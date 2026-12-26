@@ -35,6 +35,15 @@ test("both ways to read a glob agree", () => {
   }
 });
 
+test("a finding can have its own severity, but the config decides", () => {
+  const found = [{ file: "a", message: "1", fix: "", severity: "error" }, { file: "a", message: "2", fix: "" }];
+  const check = { id: "a-b", severity: "note", files: ["**"], run: () => found };
+  const levels = (options) =>
+    runChecks([check], contextOf({ a: "" }), options).findings.map(({ severity }) => severity);
+  assert.deepEqual(levels({}), ["error", "note"]);
+  assert.deepEqual(levels({ severity: { "a-b": "warning" } }), ["warning", "warning"]);
+});
+
 test("a glob cannot take forever", { timeout: 20_000 }, () => {
   const long = "a".repeat(200);
   assert.ok(!matcher([`${"*a".repeat(20)}b`])(long));
