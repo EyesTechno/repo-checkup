@@ -48,6 +48,13 @@ export function findRoot(path) {
   }
 }
 
+// Where git keeps the data of a repository. It is not always inside: a worktree uses
+// the folder of the main one, and a file called .git can name any other.
+export const gitFolders = (root) =>
+  ["--git-dir", "--git-common-dir"].map((option) =>
+    resolve(root, git(root, ["rev-parse", option]).replace(/\r?\n$/, "")),
+  );
+
 export function trackedEntries(root) {
   const entries = new Map();
   for (const record of git(root, ["ls-files", "--stage", "-z"]).split("\0")) {

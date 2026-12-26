@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 
 const FOLDER = new URL("../checks/", import.meta.url);
@@ -9,3 +10,5 @@ export async function loadChecks() {
 }
 
 export const docsUrl = (id) => `https://github.com/EyesTechno/repo-checkup/blob/main/docs/checks/${id}.md`;
+
+export const readDocs = (id) => readFileSync(new URL(`../docs/checks/${id}.md`, import.meta.url), "utf8");

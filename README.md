@@ -68,6 +68,30 @@ repos:
         args: [--fail-on, warning]
 ```
 
+## As an MCP server
+
+`repo-checkup mcp` lets an MCP client run the checks, over stdio:
+
+```json
+{
+  "mcpServers": {
+    "repo-checkup": {
+      "command": "npx",
+      "args": ["-y", "github:EyesTechno/repo-checkup", "mcp", "/path/to/repository"]
+    }
+  }
+}
+```
+
+It has two tools, and both only read:
+
+- `check_repository` returns the findings with their file, line, severity and fix, the most severe first and 20 at a time. It can run only some checks, or report only what changed since a commit.
+- `explain_check` says what a check finds and how to fix it, or lists them all.
+
+It can only read the repositories in the folders after `mcp`, or in the current one if there are none. A worktree also needs the folder of its main repository.
+
+The findings quote file names and texts of the repository. In one you do not trust, they could try to give orders to the client.
+
 ## Change what it reports
 
 In `.repo-checkup.yml`, at the top of the repository:
