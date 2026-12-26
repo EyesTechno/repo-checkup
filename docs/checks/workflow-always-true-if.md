@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-An `if` with something before or after `${{ }}`, in jobs and steps.
+An `if` with something before or after `${{ }}`, in jobs and steps. That includes `${{ }}` between quotes, such as `github.ref == 'refs/heads/${{ inputs.branch }}'`.
 
 ## Why it matters
 
