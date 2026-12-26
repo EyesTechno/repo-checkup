@@ -61,3 +61,26 @@ test("files made by a program", () => {
   const text = ["on: push", ...job("echo ${{ inputs.x }}")].join("\n");
   assert.deepEqual(lines(check, { ".github/workflows/a.lock.yml": text }), []);
 });
+
+test("a value to use instead makes it a note", () => {
+  const found = (text) => findings(check, { [PATH]: ["on: workflow_dispatch", ...job(text)].join("\n") });
+  const [finding, ...others] = found("echo ${{ inputs.dryRun || false }}");
+  assert.equal(others.length, 0);
+  assert.equal(finding.severity, "note");
+  assert.match(finding.message, /"dryRun", so the value after "\|\|" is always used/);
+  for (const text of ["inputs.a || inputs.a", "inputs.a && inputs.a || 1", "github.event.inputs.a == 1 || 2"]) {
+    const all = found(`echo \${{ ${text} }}`);
+    assert.deepEqual(
+      all.map(({ severity }) => severity),
+      ["error"],
+      text,
+    );
+  }
+});
+
+test("a secret that is read as an input", () => {
+  const on = ["on:", "  workflow_call:", "    secrets:", "      Mirror-url:", "        required: false"];
+  const [{ severity, fix }] = findings(check, { [PATH]: [...on, ...job("${{ inputs.Mirror-url }}")].join("\n") });
+  assert.equal(severity, "error");
+  assert.match(fix, /secrets\.Mirror-url\./);
+});

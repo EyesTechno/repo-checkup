@@ -9,25 +9,50 @@ function inputsOf({ runs, inputs, on }) {
   return lists.filter(isObject).flatMap(Object.keys);
 }
 
+// The name as the file writes it, because expressions are read in lower case.
+const written = (name, text) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`, "i").exec(text)?.[0] ?? name;
+
+function describe(name, { data, names, hasDefault }) {
+  const what = isObject(data.runs) ? "action" : "workflow";
+  const start = `This ${what} has no input called "${name}", so`;
+  if (hasDefault) {
+    return {
+      severity: "note",
+      message: `${start} the value after "||" is always used.`,
+      fix: 'Add it to "inputs", or leave only the other value.',
+    };
+  }
+  const message = `${start} inputs.${name} is always empty.`;
+  const secrets = Object.keys(data.on?.workflow_call?.secrets ?? {});
+  if (secrets.some((secret) => secret.toLowerCase() === name.toLowerCase())) {
+    return {
+      message,
+      fix: `It is a secret, so read it with secrets.${name}. An "if" cannot read secrets: put it in the "env" of the job, and read env there.`,
+    };
+  }
+  return {
+    message,
+    fix: names.length
+      ? `Correct the name or add it to "inputs". The ones here are: ${names.join(", ")}.`
+      : 'Add it to "inputs", or remove this.',
+  };
+}
+
 function check(file) {
   const { data } = file.yaml;
   if (!isObject(data)) return [];
   const names = inputsOf(data);
   const known = new Set(names.map((name) => name.toLowerCase()));
-  const what = isObject(data.runs) ? "action" : "workflow";
 
   const found = new Map();
   for (const { text, line } of expressions(file, data, [])) {
-    for (const [, name] of normalize(text).matchAll(INPUT)) {
-      if (known.has(name)) continue;
-      found.set(`${line} ${name}`, {
-        file: file.path,
-        line,
-        message: `This ${what} has no input called "${name}", so inputs.${name} is always empty.`,
-        fix: names.length
-          ? `Correct the name or add it to "inputs". The ones here are: ${names.join(", ")}.`
-          : 'Add it to "inputs", or remove this.',
-      });
+    const expression = normalize(text);
+    for (const { 0: whole, 1: name, index } of expression.matchAll(INPUT)) {
+      const key = `${line} ${name}`;
+      const hasDefault = /^\s*\|\|/.test(expression.slice(index + whole.length));
+      // Without a value to use instead it is worse, so that one stays.
+      if (known.has(name) || (hasDefault && found.has(key))) continue;
+      found.set(key, { file: file.path, line, ...describe(written(name, text), { data, names, hasDefault }) });
     }
   }
   return [...found.values()];

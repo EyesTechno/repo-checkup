@@ -1,6 +1,6 @@
 # workflow-unknown-input
 
-Severity: error.
+Severity: error, or note when `||` gives another value, as in `inputs.x || 'latest'`.
 
 ## What it finds
 
