@@ -1,6 +1,7 @@
 // Helpers for checks about the paths of files.
 
-const FOLDERS = /(^|\/)(__\w+__|tests?|specs?|e2e|fixtures?|test[_-]?data|testing|mocks?|snapshots?)\//i;
+const FOLDERS =
+  /(^|\/)(__\w+__|tests?([_-][\w-]+)?|specs?|e2e|fixtures?|testdata|testing|mocks?|snapshots?)\//i;
 const FILES = /[._-](test|spec)\.\w+$/i;
 
 // Files made for tests are often broken on purpose.

@@ -70,9 +70,12 @@ test("keys made for tests are fine, tokens are not", () => {
     "integration_tests/key.pem",
     "src/tls.test.js",
     "lib/__tests__/a.js",
+    "packages/tls/test.js",
+    "scripts/test-environments/login/config.yml",
   ]) {
     assert.deepEqual(found(key, path), [], path);
   }
   assert.equal(found(key, "latest/key.pem").length, 1);
+  assert.equal(found(key, "testimonials/key.pem").length, 1);
   assert.equal(found(`glpat-${RANDOM.slice(0, 20)}`, "test/a.js").length, 1);
 });

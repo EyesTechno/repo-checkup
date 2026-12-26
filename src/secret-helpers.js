@@ -1,4 +1,5 @@
 import { crc32 } from "node:zlib";
+import { isTest } from "./path-helpers.js";
 
 const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -39,7 +40,8 @@ export const SECRETS = [
     pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----(?:\\r|\\n|\s)*([A-Za-z0-9+/=]{40,})/g,
     isReal: looksRandom,
     // Tests and examples often need a key that protects nothing.
-    skip: /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|__\w+__|tests?|specs?|e2e|fixtures?|testdata|mocks?|examples?|samples?|docs?)\/|[._-](test|spec)\.\w+$/i,
+    skip: (path) =>
+      isTest(path) || /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|examples?|samples?|docs?)\/|(^|\/)tests?\.\w+$/i.test(path),
   },
 ];
 
