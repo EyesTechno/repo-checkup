@@ -13,7 +13,7 @@ const SHELL = [
   "powershell",
   "text",
 ];
-const RUN = /(?:^|&&|;)\s*(?:[$>]\s+)?(p?npm) run(?:-script)?\s+([\w:.-]+)(.*)/;
+const RUN = /(?:^|&&|;)\s*(?:[$>]\s+)?(p?npm) run(?:-script)?\s+([\w:.-]+)(?=$|[\s;&|])(.*)/;
 // The command is for another folder, or for several packages.
 const ELSEWHERE =
   /(?:^|\s)(?:cd|pushd|npx|create|init|degit)\s|\s(?:--prefix|-C|-w|--workspaces?|-ws|--filter|-F|--dir|-r|--recursive)\b/;

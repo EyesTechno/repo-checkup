@@ -32,6 +32,8 @@ test("commands that work, or that are for something else", () => {
     "npm run test:unit -- --watch",
     "npm run",
     "npm run env",
+    "npm run test:<name>",
+    "npm run test:$NAME",
     "npm run dev --if-present",
     "npm run dev --prefix web",
     "npm run dev -w web",

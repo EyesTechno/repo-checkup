@@ -7,7 +7,12 @@ import {
 } from "../src/workflow-files-helpers.js";
 import { isObject, stepLists, WORKFLOWS } from "../src/workflow.js";
 
-const RUN = /^(?:\w+=\S+\s+)*npm (?:(?:run|run-script)\s+([\w:.-]+)|(test|t)\b)(.*)$/;
+// Options that can come before the name, without the ones whose value is the next word.
+const FLAGS = String.raw`(?:\s+(?:-[sqd]|--(?:silent|quiet|verbose|if-present|ignore-scripts|no-[\w-]+|[\w-]+=\S+)))*`;
+// A name such as build:$TARGET is not known, so it has to end at a space.
+const RUN = new RegExp(
+  String.raw`^(?:\w+=\S+\s+)*npm (?:(?:run|run-script)(${FLAGS})\s+(\w[\w:.-]*)|(test|t))(?=\s|$)(.*)$`,
+);
 // Options that run it in another folder, or accept that it is missing.
 const ELSEWHERE = /(^|\s)(--prefix|-C|-w|--workspace|--workspaces|-ws|--if-present)\b/;
 // Steps that can change the files.
@@ -25,9 +30,9 @@ function check(file, context) {
       return (until < 0 ? own : own.slice(0, until)).flatMap((item) => commands(file, owner, item));
     })
     .flatMap(({ text, line, folder }) => {
-      const [, named, test, options] = RUN.exec(text) ?? [];
+      const [, before = "", named, test, after] = RUN.exec(text) ?? [];
       const name = named ?? (test && "test");
-      if (!name || folder === undefined || ELSEWHERE.test(options.split(/\s--\s/)[0])) return [];
+      if (!name || folder === undefined || ELSEWHERE.test(`${before} ${after.split(/\s--\s/)[0]}`)) return [];
 
       const home = parents(folder).find((parent) => context.has(inFolder(parent, "package.json")));
       const path = home !== undefined && inFolder(home, "package.json");
