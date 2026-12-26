@@ -26,6 +26,18 @@ function unknownSteps(file, steps, value, path) {
   );
 }
 
+const needsOf = (job) => lower([job.needs ?? []].flat());
+
+// The jobs that finish before one starts, with the ones that its "needs" need. The
+// docs of GitHub only promise the first ones, but the "if" of a job can read them all.
+function jobsBefore(id, all) {
+  const needs = new Map(all.map((other) => [other.id.toLowerCase(), needsOf(other.job)]));
+  const found = new Set(needs.get(id));
+  // What is added in the loop is visited too.
+  for (const name of found) for (const other of needs.get(name) ?? []) found.add(other);
+  return found;
+}
+
 // The names of the outputs of a job, or undefined if they are not known.
 function outputsOf(job, fileAt) {
   let { outputs = {} } = job;
@@ -53,11 +65,13 @@ function check(file, fileAt) {
     ...(id === undefined ? unknownSteps(file, steps, data.outputs, ["outputs"]) : []),
   ]);
 
-  const inNeeds = all.flatMap(({ job, path }) => {
-    const needs = lower([job.needs ?? []].flat());
-    return expressions(file, job, path).flatMap(({ text, line }) =>
+  const inNeeds = all.flatMap(({ id, job, path }) => {
+    const needs = needsOf(job);
+    const before = jobsBefore(id.toLowerCase(), all);
+    return expressions(file, job, path).flatMap(({ text, line, path: at }) =>
       reads(text, "needs").flatMap((read) => {
-        if (needs.has(read.name)) return lacks(read) ? { line, ...missingOutput(read) } : [];
+        const isCondition = at.length === path.length + 1 && at.at(-1) === "if";
+        if ((isCondition ? before : needs).has(read.name)) return lacks(read) ? { line, ...missingOutput(read) } : [];
         return {
           line,
           message: `This job does not have "${read.name}" in its "needs", so needs.${read.name} is always empty.`,
