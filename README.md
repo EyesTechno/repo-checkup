@@ -16,7 +16,7 @@ warning README.md:3 readme-broken-link
   Fix: Correct the path, or add the file to git. If it is a website, start it with https://.
 ```
 
-It looks at GitHub Actions workflows, the README and the files in git. `npx github:EyesTechno/repo-checkup --list` shows every check, and [docs/checks](docs/checks) explains them. It needs Node.js 22.2 or later and git.
+It looks at GitHub Actions workflows, the README and the files in git. `--list` shows every check and `--explain <check>` says what it finds, why it matters and how to fix it, the same as [docs/checks](docs/checks). It needs Node.js 22.2 or later and git.
 
 The aim is that every finding is worth fixing. If one is not, please [open an issue](https://github.com/EyesTechno/repo-checkup/issues).
 

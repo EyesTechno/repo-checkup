@@ -124,6 +124,15 @@ test("help, version and list", async () => {
   assert.match((await run("--list")).stdout, /^workflow-syntax \(error\): /m);
 });
 
+test("explains a check", async () => {
+  const { code, stdout } = await run("--explain", "workflow-syntax");
+  assert.match(stdout, /^# workflow-syntax\n[^]*## How to fix it/);
+  assert.equal(code, 0);
+  const wrong = await run("--explain", "../../README");
+  assert.match(wrong.stderr, /--explain must be one of/);
+  assert.equal(wrong.code, 2);
+});
+
 test("links are never followed", { skip: process.platform === "win32" }, (t) => {
   const outside = mkdtempSync(join(tmpdir(), "repo-checkup-"));
   t.after(() => rmSync(outside, { recursive: true }));

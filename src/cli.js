@@ -24,6 +24,7 @@ Checks the git repository in a folder, or in the current one.
   --only <check>      run just this check; can be repeated
   --changed <commit>  report only the files changed since a commit or branch
   --list              list the checks
+  --explain <check>   show the docs of a check
   --version           show the version
   --help              show this help
 
@@ -37,6 +38,7 @@ const OPTIONS = {
   only: { type: "string", multiple: true, default: [] },
   changed: { type: "string" },
   list: { type: "boolean" },
+  explain: { type: "string" },
   version: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 };
@@ -64,10 +66,16 @@ async function checkup(args, stdout, stderr) {
     return 0;
   }
 
+  const ids = all.map(({ id }) => id);
+  if (values.explain !== undefined) {
+    const id = oneOf("--explain", values.explain, ids);
+    stdout.write(readFileSync(new URL(`../docs/checks/${id}.md`, import.meta.url), "utf8"));
+    return 0;
+  }
+
   if (positionals.length > 1) throw new Error("only one folder can be checked at a time");
   const format = FORMATS[oneOf("--format", values.json ? "json" : values.format, Object.keys(FORMATS))];
   const level = oneOf("--fail-on", values["fail-on"], LEVELS);
-  const ids = all.map(({ id }) => id);
   for (const id of values.only) oneOf("--only", id, ids);
 
   const root = findRoot(positionals[0] ?? ".");
