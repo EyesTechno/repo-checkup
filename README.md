@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: EyesTechno/repo-checkup@v0.1.2
+      - uses: EyesTechno/repo-checkup@v0.1.3
         with:
           fail-on: warning
 ```
@@ -62,7 +62,7 @@ With [pre-commit](https://pre-commit.com), in `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/EyesTechno/repo-checkup
-    rev: v0.1.2
+    rev: v0.1.3
     hooks:
       - id: repo-checkup
         args: [--fail-on, warning]
