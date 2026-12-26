@@ -1,6 +1,6 @@
 # workflow-unknown-input
 
-Severity: error, or note when `||` gives another value, as in `inputs.x || 'latest'`.
+Severity: error. It is a note when `||` gives another value, as in `inputs.x || 'latest'`, and in the `name` of a workflow, a job or a step, which is only shown.
 
 ## What it finds
 

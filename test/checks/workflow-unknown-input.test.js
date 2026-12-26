@@ -84,3 +84,34 @@ test("a secret that is read as an input", () => {
   assert.equal(severity, "error");
   assert.match(fix, /secrets\.Mirror-url\./);
 });
+
+test("a name that is only shown makes it a note", () => {
+  const text = [
+    "name: Test",
+    "run-name: Test ${{ inputs.a }}",
+    "on: push",
+    "jobs:",
+    "  a:",
+    "    name: go${{ inputs.a }}",
+    "    environment:",
+    "      name: ${{ inputs.a }}",
+    "    steps:",
+    "      - name: Install ${{ inputs.a }}",
+    "        uses: actions/upload-artifact@v7",
+    "        with:",
+    "          name: ${{ inputs.a }}",
+    "        env:",
+    "          name: ${{ inputs.a }}",
+  ];
+  assert.deepEqual(
+    findings(check, { [PATH]: text.join("\n") }).map(({ line, severity }) => [line, severity]),
+    [
+      [2, "note"],
+      [6, "note"],
+      [8, "error"],
+      [10, "note"],
+      [13, "error"],
+      [15, "error"],
+    ],
+  );
+});
