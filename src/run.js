@@ -1,5 +1,6 @@
 import { matcher } from "./glob.js";
 import { ignoreComments, ignoredBy } from "./ignore.js";
+import { hideSecrets } from "./secret-helpers.js";
 
 export const SEVERITIES = ["note", "warning", "error"];
 
@@ -62,7 +63,14 @@ export function runChecks(checks, context, options = {}) {
   findings.sort(
     (a, b) => compare(a.file, b.file) || (a.line ?? 0) - (b.line ?? 0) || compare(a.check, b.check),
   );
-  return { findings, failures };
+  // The only place where findings come out, for every format.
+  const shown = findings.map((finding) => ({
+    ...finding,
+    file: hideSecrets(finding.file),
+    message: hideSecrets(finding.message),
+    fix: hideSecrets(finding.fix),
+  }));
+  return { findings: shown, failures };
 }
 
 export const reaches = (findings, level) =>

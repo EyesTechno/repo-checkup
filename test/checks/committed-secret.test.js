@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import check from "../../checks/committed-secret.js";
+import { hideSecrets } from "../../src/secret-helpers.js";
 import { findings } from "../context.js";
 
 // Built here so that no scanner takes this file for a leak. The checksums are
@@ -38,6 +39,13 @@ test("other tokens and keys", () => {
     assert.equal(all.length, 1, text.slice(0, 8));
     assert.ok(!JSON.stringify(all).includes(RANDOM.slice(0, 10)), "the value is never shown");
   }
+});
+
+test("values are hidden, and what is around them is not", () => {
+  assert.equal(hideSecrets(`aws_secret_access_key = ${RANDOM}, b`), "aws_secret_access_key = ***, b");
+  assert.equal(hideSecrets(`a ${KEY}\n${RANDOM}${RANDOM}\n${RANDOM}\n-----END`), `a ${KEY}\n***-----END`);
+  assert.equal(hideSecrets(`x-${GITHUB}abcdef.md`), "x-ghp_***.md");
+  assert.equal(hideSecrets("docs/ghp_notes.md sk_live_mode"), "docs/ghp_notes.md sk_live_mode");
 });
 
 test("examples are not secrets", () => {

@@ -10,6 +10,7 @@ import { summary } from "./formats/summary.js";
 import { text } from "./formats/text.js";
 import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "./git.js";
 import { reaches, runChecks, SEVERITIES } from "./run.js";
+import { hideSecrets } from "./secret-helpers.js";
 
 const FORMATS = { text, json, github, sarif };
 const LEVELS = [...SEVERITIES, "never"];
@@ -94,7 +95,8 @@ async function checkup(args, stdout, stderr) {
   const color = Boolean(stdout.isTTY) && !process.env.NO_COLOR;
   stdout.write(format({ findings, checks, files: context.paths.length, version, color }));
   if (values.summary) appendFileSync(values.summary, summary({ findings, checks }));
-  for (const { check, error } of failures) stderr.write(`repo-checkup: ${check} failed: ${error.stack}\n`);
+  for (const { check, error } of failures)
+    stderr.write(hideSecrets(`repo-checkup: ${check} failed: ${error.stack}\n`));
   if (failures.length) return 2;
   return reaches(findings, level) ? 1 : 0;
 }
@@ -103,7 +105,7 @@ export async function main(args, stdout, stderr) {
   try {
     return await checkup(args, stdout, stderr);
   } catch (error) {
-    stderr.write(`repo-checkup: ${error.message}\n`);
+    stderr.write(hideSecrets(`repo-checkup: ${error.message}\n`));
     return 2;
   }
 }
