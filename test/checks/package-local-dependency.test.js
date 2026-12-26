@@ -9,7 +9,7 @@ const found = (manifest, files = {}, ignores) =>
 test("dependencies outside the repository", () => {
   const [finding] = found({ dependencies: { a: "1.0.0", b: "file:../b" } });
   assert.equal(finding.line, 4);
-  for (const value of ["link:../../b", "portal:/srv/b", "file:C:/b", "file:~/b"]) {
+  for (const value of ["link:../../b", "portal:/srv/b", "file:C:/b", "file:~/b", "../b", "/srv/b", "~/b"]) {
     assert.equal(found({ devDependencies: { b: value } }).length, 1, value);
   }
 });
@@ -18,6 +18,7 @@ test("dependencies inside the repository", () => {
   assert.deepEqual(found({ dependencies: { a: "file:./a", b: "file:made-by-a-build" } }), []);
   assert.deepEqual(findings(check, { "app/package.json": '{ "dependencies": { "a": "file:../a" } }' }), []);
   assert.deepEqual(found({ dependencies: { a: "^1.0.0", b: "workspace:*" } }), []);
+  assert.deepEqual(found({ dependencies: { a: "./a", b: "owner/repo", c: "git+ssh://git@host/../a" } }), []);
 });
 
 test("lockfiles with a local registry", () => {
