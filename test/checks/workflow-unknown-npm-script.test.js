@@ -19,12 +19,25 @@ test("scripts that exist", () => {
   assert.deepEqual(at(["      - run: npm test && npm run build:web", "      - run: npm run"]), []);
 });
 
+test("scripts that npm has", () => {
+  assert.deepEqual(at("      - run: npm run env"), []);
+  assert.deepEqual(at("      - run: npm run start"), [6]);
+  assert.deepEqual(at("      - run: npm run start", { ...PACKAGE, "server.js": "" }), []);
+});
+
 test("options before the name", () => {
   for (const option of ["-s", "--silent", "--loglevel=error"]) {
     assert.deepEqual(at(`      - run: npm run ${option} build:web`), [], option);
     assert.deepEqual(at(`      - run: npm run ${option} build`), [6], option);
   }
-  for (const option of ["--if-present", "--workspace=web", "-w web", "--prefix web", "-ws", "--loglevel error"]) {
+  for (const option of [
+    "--if-present",
+    "--workspace=web",
+    "-w web",
+    "--prefix web",
+    "-ws",
+    "--loglevel error",
+  ]) {
     assert.deepEqual(at(`      - run: npm run ${option} build`), [], option);
   }
 });

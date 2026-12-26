@@ -15,6 +15,9 @@ const RUN = new RegExp(
 );
 // Options that run it in another folder, or accept that it is missing.
 const ELSEWHERE = /(^|\s)(--prefix|-C|-w|--workspace|--workspaces|-ws|--if-present)\b/;
+// npm has "env" even if nobody defines it, and runs server.js if there is no "start".
+const isBuiltIn = (name, home, has) =>
+  name === "env" || (name === "start" && has(inFolder(home, "server.js")));
 // Steps that can change the files.
 const CHANGES =
   /\bgit (clone|checkout|switch|pull|restore)\b|\bnpm (init|create|pkg)\b|\btar\b|unzip|package\.json/;
@@ -39,7 +42,7 @@ function check(file, context) {
       const manifest = path && context.file(path)?.json.data;
       if (!isObject(manifest) || (manifest.scripts !== undefined && !isObject(manifest.scripts))) return [];
       const scripts = Object.keys(manifest.scripts ?? {});
-      if (scripts.includes(name)) return [];
+      if (scripts.includes(name) || isBuiltIn(name, home, context.has)) return [];
       return {
         file: file.path,
         line,
