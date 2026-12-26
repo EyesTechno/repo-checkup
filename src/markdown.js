@@ -72,14 +72,27 @@ const LINKS = [
 // In Markdown \_ is the same as _, but in HTML it is not.
 const withoutEscapes = (target) => target.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 
+const DEFINITION = /^ {0,3}\[([^\]\n]+)\]:/;
+const nameOf = (text) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+// The names that a text uses in [name] or [text][name]. Without a use, the page
+// does not show the link of a [name]: target.
+function usedNames(prose) {
+  const rest = prose.replace(new RegExp(DEFINITION, "gm"), "");
+  // A name inside code is only spaces now, so nobody knows if it is used.
+  return new Set(["", ...[...rest.matchAll(/\[([^[\]]+)\]/g)].map((match) => nameOf(match[1]))]);
+}
+
 // The targets of the links and images, as { target, line }.
 export function links(text) {
   const prose = withoutCode(text);
+  const used = usedNames(prose);
+  const isShown = ([match]) => !DEFINITION.test(match) || used.has(nameOf(DEFINITION.exec(match)[1]));
   return LINKS.flatMap((pattern) => {
     // The matches are in order, so each line is counted only once.
     let line = 1;
     let from = 0;
-    return [...prose.matchAll(pattern)].map((match) => {
+    return [...prose.matchAll(pattern)].filter(isShown).map((match) => {
       const start = match.index + match[0].lastIndexOf(match[1]);
       line += prose.slice(from, start).split("\n").length - 1;
       from = start;
