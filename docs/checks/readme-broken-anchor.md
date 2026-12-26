@@ -8,6 +8,8 @@ Links in the README to a `#section` that no heading, `id` or `name` creates, in 
 
 The names follow [the rules of GitHub](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links): lower case, no punctuation, a hyphen for each space and a number if the title is repeated. An emoji leaves its space behind, so `## 🚀 Start` is `#-start`. When GitHub could read a title in two ways, both are accepted.
 
+The table that [all-contributors](https://allcontributors.org) writes is left out, because its links such as `#infra-name` lead nowhere and a change by hand is lost the next time.
+
 It does not know names that only exist in a website made from the files, such as `## Title {#name}`.
 
 ## Why it matters

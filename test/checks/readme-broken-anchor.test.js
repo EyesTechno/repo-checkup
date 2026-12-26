@@ -61,6 +61,17 @@ test("places that are not sections", () => {
   assert.deepEqual(of("Text[^1]\n\n[^1]: Note", "#user-content-fn-1"), []);
 });
 
+test("the table of all-contributors", () => {
+  const readme = [
+    "<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->",
+    '<td><a href="#infra-ana" title="Infrastructure">🚇</a></td>',
+    "<!-- ALL-CONTRIBUTORS-LIST:END -->",
+    "[no](#no)",
+  ];
+  assert.deepEqual(lines(check, { "README.md": readme.join("\n") }), [4]);
+  assert.deepEqual(lines(check, { "README.md": readme.toSpliced(2, 1).join("\n") }), [2, 3]);
+});
+
 test("a file made to be slow", { timeout: 20_000 }, () => {
   const size = 200_000;
   for (const part of ["# a" + " ".repeat(size) + "b", "<a ".repeat(size / 3), `# ${"[".repeat(size)}`]) {
