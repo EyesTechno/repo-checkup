@@ -78,3 +78,11 @@ test("a file made to be slow", { timeout: 20_000 }, () => {
     assert.deepEqual(of(part, "#top"), []);
   }
 });
+
+// terraform-docs writes its tables like this.
+test("a link with \\_ leads to the name with _", () => {
+  const table = '<a name="input_log_level"></a> [log\\_level](#input\\_log\\_level)';
+  assert.deepEqual(of(table), []);
+  assert.equal(of(table, "#input\\_log").length, 1);
+  assert.equal(of(`${table}\n<a href="#input\\_log\\_level">a</a>`).length, 1, "HTML has no escapes");
+});
