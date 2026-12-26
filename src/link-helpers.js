@@ -44,21 +44,22 @@ const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
 // What to do about a link to a path that is not there.
 function advice(file, { target, path }, { has, paths }) {
   const from = (other) => posix.relative(posix.dirname(file.path), other);
+  if (target.includes("](")) return "There is a link inside another one: leave only the address between ( and ).";
   if (EMAIL.test(target)) return `Write it as "mailto:${target}", so that it is an email address.`;
   const similar = paths.find((other) => other.toLowerCase() === path.toLowerCase());
   if (similar) return `Write it as "${from(similar)}": GitHub tells capital letters apart.`;
-  // Written as if the link started at the top.
-  const top = posix.normalize(decode(target.replace(/[?#].*$/s, ""))).replace(/^\/|\/$/g, "");
-  if (top !== path && has(top)) {
+  // Written as if the link started at the top. With ./ it clearly does not.
+  const top = decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
+  if (top !== path && !top.startsWith(".") && has(top)) {
     return `Write it as "${from(top)}": the path starts in the folder of this file.`;
   }
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
 }
 
-// The findings for links to files that are not there.
-export function brokenLinks(file, context) {
+// The findings for links to files that are not there. "counts" can leave some out.
+export function brokenLinks(file, context, counts = () => true) {
   return localLinks(file)
-    .filter(({ path }) => !context.has(path))
+    .filter((link) => !context.has(link.path) && counts(link))
     .map((link) => ({
       file: file.path,
       line: link.line,
