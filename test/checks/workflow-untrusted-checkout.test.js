@@ -42,14 +42,17 @@ test("code of a pull request that runs with secrets", () => {
 });
 
 test("versions that refuse it", () => {
-  const message = (uses) =>
-    findings(check, { [PATH]: workflow({ uses, then: "run: date" }) })[0]?.message ?? "";
+  const message = (uses, inputs) =>
+    findings(check, { [PATH]: workflow({ uses, inputs, then: "run: date" }) })[0]?.message ?? "";
   assert.match(message("actions/checkout@v7"), /refuses/);
   assert.match(message("actions/checkout@v7.0.1"), /refuses/);
   assert.match(message("actions/checkout@v4"), /refuses/);
   assert.match(message("actions/checkout@v4.4.0"), /refuses/);
   assert.equal(message("actions/checkout@v4.3.1"), "");
   assert.equal(message("actions/checkout@v1"), "");
+  const allow = (value) => `${HEAD}\nallow-unsafe-pr-checkout: ${value}`;
+  assert.equal(message("actions/checkout@v7", allow("${{ github.event_name == 'pull_request_target' }}")), "");
+  assert.match(message("actions/checkout@v7", allow("false")), /refuses/);
 });
 
 test("nothing that runs it, or nothing to lose", () => {

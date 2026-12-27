@@ -66,7 +66,9 @@ function isPowerful(file, job) {
 const REFUSES = { 2: 8, 3: 7, 4: 4, 5: 1, 6: 1 };
 
 function refuses(step, ref) {
-  if (String(step.with["allow-unsafe-pr-checkout"]) === "true") return false;
+  // An expression, such as ${{ github.event_name == 'pull_request_target' }}, is there to allow it.
+  const isAllowed = String(step.with["allow-unsafe-pr-checkout"] ?? "false") !== "false";
+  if (isAllowed) return false;
   const [major, minor] = versionOf(ref) ?? [];
   return major >= 7 || (major >= 2 && (minor === undefined || minor >= REFUSES[major]));
 }
