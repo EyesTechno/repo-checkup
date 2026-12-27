@@ -75,10 +75,28 @@ function movedTo(path, paths) {
   return same.length === 1 ? same[0] : undefined;
 }
 
+// Such as LICENSE.md, guide.txt or NOTICE.
+const withoutTextEnding = (path) => path.replace(/\.(?:md|markdown|txt|rst|adoc)$/i, "").toLowerCase();
+
+// The only text with the same name and another ending, such as LICENSE.md for a link to LICENSE.
+function withAnotherEnding(path, paths) {
+  const same = paths.filter((other) => withoutTextEnding(other) === withoutTextEnding(path));
+  return same.length === 1 ? same[0] : undefined;
+}
+
+// Such as (https://example.com), from a link written with ( and ) twice.
+const IN_BRACKETS = /^\((https?:\/\/[^()]+)\)$/i;
+
+// Such as www.example.fr or docs.example.com/start. Without the "www", only the endings that no file has.
+const WEBSITE = /^(?:www\.[^/]+\.[a-z]+|(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app))(?:\/|$)/i;
+
 // What to do about a link to a path that is not there.
 function advice(file, { target, path }, { has, ignores, paths }) {
   const from = (other) => posix.relative(posix.dirname(file.path), other);
   if (target.includes("](")) return "There is a link inside another one: leave only the address between ( and ).";
+  const address = IN_BRACKETS.exec(target)?.[1];
+  if (address) return `Write it as "${address}", without the ( and ) around it.`;
+  if (WEBSITE.test(target)) return `If it is a website, write it as "https://${target}". If not, correct the path.`;
   if (EMAIL.test(target)) return `Write it as "mailto:${target}", so that it is an email address.`;
   const similar = paths.find((other) => other.toLowerCase() === path.toLowerCase());
   if (similar) return `Write it as "${from(similar)}": GitHub tells capital letters apart.`;
@@ -86,6 +104,8 @@ function advice(file, { target, path }, { has, ignores, paths }) {
   if (above) return `Write it as "${from(above)}": the path starts in the folder of this file.`;
   const next = pathFromNextFolder(file, { target }, has);
   if (next) return `Write it as "${from(next)}": the link is written for the folder above this one.`;
+  const other = withAnotherEnding(path, paths);
+  if (other) return `Write it as "${from(other)}", which is the name of the file here.`;
   // Often a file with passwords, such as .env, that must not be added.
   if (ignores(path)) return "A .gitignore excludes the file, so only you have it: write its name without a link.";
   const moved = movedTo(path, paths);
