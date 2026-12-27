@@ -87,8 +87,8 @@ function withAnotherEnding(path, paths) {
 // Such as (https://example.com), from a link written with ( and ) twice.
 const IN_BRACKETS = /^\((https?:\/\/[^()]+)\)$/i;
 
-// Such as docs.example.com/start. Only the endings that no file has.
-const WEBSITE = /^(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app)(?:\/|$)/i;
+// Such as www.example.fr or docs.example.com/start. Without the "www", only the endings that no file has.
+const WEBSITE = /^(?:www\.[^/]+\.[a-z]+|(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|app))(?:\/|$)/i;
 
 // What to do about a link to a path that is not there.
 function advice(file, { target, path }, { has, ignores, paths }) {
