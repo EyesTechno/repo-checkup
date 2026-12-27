@@ -27,6 +27,13 @@ test("inputs of any of its events", () => {
   assert.deepEqual(at(on, "echo ${{ inputs.a }} ${{ inputs.b }}"), []);
 });
 
+test("the fix has each name once, also if two events have it", () => {
+  const inputs = ["    inputs:", "      a: { type: string }"];
+  const on = ["on:", "  workflow_call:", ...inputs, "  workflow_dispatch:", ...inputs];
+  const [{ fix }] = findings(check, { [PATH]: [...on, ...job("echo ${{ inputs.b }}")].join("\n") });
+  assert.match(fix, /The ones here are: a\.$/);
+});
+
 test("composite actions", () => {
   const text = [
     "inputs:",
