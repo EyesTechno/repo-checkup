@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-Jobs whose `runs-on` asks for an image that GitHub has removed, also when the name comes from the matrix:
+Jobs whose `runs-on` asks for an image that GitHub has removed, also when the name comes from the matrix. There is one finding for each image, at the first place where it is used:
 
 | Image | Removed |
 | --- | --- |

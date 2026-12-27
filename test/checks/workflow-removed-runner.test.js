@@ -100,6 +100,15 @@ test("the message says when and the fix what to use", () => {
   assert.match(finding.fix, /macos-15/);
 });
 
+test("one finding for each runner, with its other places", () => {
+  const job = (name, runner) => `  ${name}:\n    runs-on: ${runner}\n`;
+  const text = `on: push\njobs:\n${job("a", "macos-13")}${job("b", "macos-13")}${job("c", "macos-12")}`;
+  const all = findings(check, { ".github/workflows/a.yml": text });
+  assert.equal(all.length, 2);
+  assert.match(all[0].message, /so this job cannot start\. The same happens in line 6\.$/);
+  assert.match(all[1].message, /macos-12/);
+});
+
 test("jobs that are turned off", () => {
   for (const off of ["false", "'false'", "${{ false }}"])
     assert.deepEqual(at("  a:", `    if: ${off}`, "    runs-on: macos-13"), [], off);
