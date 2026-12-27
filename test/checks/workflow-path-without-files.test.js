@@ -11,7 +11,7 @@ const workflow = (patterns, filter = "paths") =>
 const of = (patterns, filter) => findings(check, { ...files, [PATH]: workflow(patterns, filter) });
 
 test("files and folders that are gone", () => {
-  const found = of(["src/**", "doc/**", "!src/old/*.js", "webpack.config.js", "Docs/a.md"]);
+  const found = of(["src/**", "doc/**", "src/old/*.js", "webpack.config.js", "Docs/a.md"]);
   assert.deepEqual(
     found.map(({ line, severity }) => [line, severity]),
     [
@@ -21,8 +21,12 @@ test("files and folders that are gone", () => {
       [8, "note"],
     ],
   );
-  assert.match(found[1].message, /^"!src\/old\/\*\.js" matches nothing, because there is no "src\/old"/);
-  assert.equal(of(["doc/**"], "paths-ignore")[0].severity, "note");
+  assert.match(found[1].message, /^"src\/old\/\*\.js" matches nothing, because there is no "src\/old"/);
+});
+
+test("entries that leave out something that is not there do no harm", () => {
+  assert.deepEqual(of(["doc/**", "LICENSE"], "paths-ignore"), []);
+  assert.deepEqual(of(["src/**", "!src/old/**"]), []);
 });
 
 test("a folder without /**", () => {
@@ -30,6 +34,7 @@ test("a folder without /**", () => {
   assert.deepEqual(others, []);
   assert.equal(severity, "warning");
   assert.equal(fix, 'Write it as "src/lib/**".');
+  assert.equal(of(["src/lib"], "paths-ignore").length, 1);
 });
 
 test("a workflow that can never start", () => {
@@ -49,10 +54,10 @@ test("the same pattern in several places is one finding", () => {
   const found = findings(check, {
     ...files,
     [PATH]: workflow(["src/**", "doc/**"]).replace("jobs:", `  pull_request:\n    paths: [src/**, doc/**]\njobs:`),
-    ".github/workflows/b.yml": workflow(["doc/**"], "paths-ignore"),
+    ".github/workflows/b.yml": workflow(["src/**", "doc/**"]),
   });
   assert.equal(found.length, 1);
-  assert.match(found[0].message, /The same happens in line 7 and \.github\/workflows\/b\.yml:4\.$/);
+  assert.match(found[0].message, /The same happens in line 7 and \.github\/workflows\/b\.yml:5\.$/);
 });
 
 test("patterns that match, or can match a new file", () => {

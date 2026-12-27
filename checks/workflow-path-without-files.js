@@ -14,11 +14,15 @@ function fixedPart(pattern) {
 
 const isFolder = (path, paths) => !paths.includes(path) && paths.some((other) => other.startsWith(`${path}/`));
 
-function problem(pattern, { has, paths }) {
+// Without files, these leave out nothing, so the workflow starts when it should.
+const leavesOut = (pattern, filter) => filter === "paths-ignore" || pattern.startsWith("!");
+
+function problem(pattern, filter, { has, paths }) {
   const wanted = pattern.replace(/^!/, "");
   const fixed = fixedPart(wanted);
   if (!fixed || NOT_FROM_TOP.test(wanted)) return;
   if (!has(fixed)) {
+    if (leavesOut(pattern, filter)) return;
     return {
       message: `"${pattern}" matches nothing, because there is no "${fixed}" in the repository.`,
       fix: "If it has another name now, correct it. If not, remove the line.",
@@ -44,7 +48,7 @@ function neverStarts({ options, filter, entries }, paths) {
 function check(file, context) {
   return pathFilters(file).flatMap((filter) => {
     const found = filter.entries.flatMap(({ pattern, path }) => {
-      const wrong = problem(pattern, context);
+      const wrong = problem(pattern, filter.filter, context);
       // The same pattern is often in several events and workflows.
       return wrong ? { file: file.path, line: file.yaml.line(path), cause: pattern, ...wrong } : [];
     });
