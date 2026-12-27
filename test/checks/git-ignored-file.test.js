@@ -9,18 +9,19 @@ const found = (rule, ...paths) =>
     { ".gitignore": "" },
     paths.map((path) => ({ path, kind: "file", ignored: rule })),
   );
-const LOGS = { file: ".gitignore", line: 3, pattern: "*.log" };
+const rule = (pattern) => ({ file: ".gitignore", line: 3, pattern });
 
 test("one finding for each rule, in the .gitignore", () => {
-  const [finding, ...others] = found(LOGS, "logs/a.log", "logs/b.log", "c.log");
+  const [finding, ...others] = found(rule("a.log"), "a.log", "logs/a.log");
   assert.equal(others.length, 0);
   assert.equal(finding.file, ".gitignore");
   assert.equal(finding.line, 3);
-  assert.match(finding.message, /^The rule "\*\.log" excludes 3 files that are in git, such as "logs\/a\.log"\.$/);
-  assert.match(found(LOGS, "a.log")[0].message, /^The rule "\*\.log" excludes "a\.log", which is in git\.$/);
+  assert.match(finding.message, /^The rule "a\.log" excludes 2 files that are in git, such as "a\.log"\.$/);
+  const [one] = found(rule("a.log"), "a.log");
+  assert.match(one.message, /^The rule "a\.log" excludes "a\.log", which is in git\.$/);
   const all = findings(check, {}, [
-    { path: "a.log", kind: "file", ignored: LOGS },
-    { path: "build.sh", kind: "file", ignored: { file: ".gitignore", line: 4, pattern: "build*" } },
+    { path: "a.log", kind: "file", ignored: rule("a.log") },
+    { path: "config/local.yml", kind: "file", ignored: { ...rule("/config/local.yml"), line: 4 } },
   ]);
   assert.deepEqual(
     all.map(({ line }) => line),
@@ -34,16 +35,15 @@ test("a rule that is not known", () => {
   assert.match(message, /^A \.gitignore excludes "logs\/a\.log"/);
 });
 
-test("files that are often added on purpose", () => {
-  assert.deepEqual(found(LOGS, "logs/.gitkeep", ".vscode/settings.json", "test/fixtures/a.log"), []);
-  assert.deepEqual(found(LOGS, "demo/node_modules/a/index.js"), []);
-  assert.deepEqual(found(LOGS), []);
-  const env = { file: ".gitignore", line: 1, pattern: ".env*" };
-  assert.deepEqual(found(env, ".env.example", "app/.env.local.example", ".env.template", "config.sample.json"), []);
-  assert.equal(found(env, ".env").length, 1);
+test("a wide rule, because people add some files to it on purpose", () => {
+  for (const pattern of ["*", "/*", "**", "/**/*", ".*", "*.png", "images/*.png", "images/", "images", "[Ii]mages/"])
+    assert.deepEqual(found(rule(pattern), "images/.logo.png", "images/a.png"), [], pattern);
+  assert.deepEqual(found(rule(".env*"), ".env.example", "app/.env.template"), []);
 });
 
-test("a rule that excludes everything is a way to choose the files", () => {
-  for (const pattern of ["*", "/*", "**", "/**/*"])
-    assert.deepEqual(found({ file: ".gitignore", line: 1, pattern }, "a.js"), [], pattern);
+test("files that keep a folder in git, settings of editors and test data", () => {
+  assert.deepEqual(found(rule(".gitkeep"), "logs/.gitkeep"), []);
+  assert.deepEqual(found(rule("settings.json"), ".vscode/settings.json", "test/fixtures/settings.json"), []);
+  assert.deepEqual(found(rule("index.js"), "demo/node_modules/a/index.js"), []);
+  assert.deepEqual(found(rule("a.log")), []);
 });

@@ -4,13 +4,12 @@ import { isTest, nameOf } from "../src/path-helpers.js";
 const KEEPERS = /^(\.gitkeep|\.keep|\.gitignore|\.npmignore)$/;
 // Often ignored as a whole, with a few files added by hand on purpose.
 const ON_PURPOSE = /(^|\/)(\.vscode|\.idea|node_modules)\//;
-// The model of a file that everybody writes for themselves, such as .env.example.
-const MODELS = /[._-](example|sample|template|dist)(\.\w+)?$/i;
-// A rule such as /* excludes everything, to choose by hand what goes into git.
-const EVERYTHING = /^[/*]+$/;
 
-const isDeliberate = (path) =>
-  KEEPERS.test(nameOf(path)) || ON_PURPOSE.test(path) || MODELS.test(path) || isTest(path);
+const isDeliberate = (path) => KEEPERS.test(nameOf(path)) || ON_PURPOSE.test(path) || isTest(path);
+
+// If a rule has the whole name of the file, as "config/local.yml", because somebody wants that one
+// out of git. With a wide rule, such as "*.png" or "lib/", people add some files on purpose.
+const isAbout = ({ pattern }, path) => nameOf(pattern) === nameOf(path);
 
 function describe(group, rule) {
   const [first] = group;
@@ -23,21 +22,19 @@ function describe(group, rule) {
     file: rule?.file ?? first,
     line: rule?.line,
     message: `${rule ? `The rule "${rule.pattern}"` : "A .gitignore"} excludes ${files}.`,
-    fix: `If ${they} should be in git, make the rule narrower or add an exception that starts with "!". If not, run "git rm --cached" on ${them}.`,
+    fix: `If ${they} should be in git, remove the rule, or add an exception that starts with "!". If not, run "git rm --cached" on ${them}.`,
   };
 }
 
 function run({ ignored, ignoreRules }) {
-  const wrong = ignored.filter((path) => !isDeliberate(path));
-  const rules = ignoreRules(wrong);
+  const candidates = ignored.filter((path) => !isDeliberate(path));
+  const rules = ignoreRules(candidates);
+  const wrong = candidates.filter((path) => !rules.has(path) || isAbout(rules.get(path), path));
   const groups = Map.groupBy(wrong, (path) => {
     const rule = rules.get(path);
     return rule && `${rule.file}:${rule.line}`;
   });
-  return [...groups.values()]
-    .map((group) => ({ group, rule: rules.get(group[0]) }))
-    .filter(({ rule }) => !EVERYTHING.test(rule?.pattern ?? ""))
-    .map(({ group, rule }) => describe(group, rule));
+  return [...groups.values()].map((group) => describe(group, rules.get(group[0])));
 }
 
 export default {
