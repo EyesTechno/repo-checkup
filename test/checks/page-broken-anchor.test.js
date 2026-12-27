@@ -13,6 +13,13 @@ test("sections that are not there", () => {
   assert.match(other.message, /docs\/other\.md has no section/);
 });
 
+test("lines of a page, which GitHub only shows if the link asks for them", () => {
+  const found = (target) => findings(check, { "docs/a.md": `[a](${target})`, "docs/b.md": "" });
+  assert.match(found("b.md#L10-L20")[0].fix, /^Write it as "b\.md\?plain=1#L10-L20"/);
+  assert.match(found("b.md#L1")[0].fix, /^Write it as "b\.md\?plain=1#L1"/);
+  assert.deepEqual(found("b.md?plain=1#L1"), []);
+});
+
 test("any page that people read on GitHub, but not the main README", () => {
   for (const path of ["CONTRIBUTING.md", "docs/a.md", "packages/a/README.md"])
     assert.equal(findings(check, { [path]: "[a](#no)" }).length, 1, path);
