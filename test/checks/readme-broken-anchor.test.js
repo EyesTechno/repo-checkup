@@ -53,6 +53,13 @@ test("the names GitHub gives", () => {
   for (const [title, name] of Object.entries(titles)) assert.deepEqual(of(title, `#${name}`), [], name);
 });
 
+test("a title with a name between < and > that is not a tag", () => {
+  assert.deepEqual(of("## -d <distro_name>", "#-d-distro_name"), []);
+  assert.deepEqual(of("## Write to <ana@example.com>", "#write-to-anaexamplecom"), []);
+  assert.deepEqual(of('## The <b class="a">new</b> one<br/>', "#the-new-one"), []);
+  assert.equal(of("## A <b>new</b> one", "#a-bnewb-one").length, 1);
+});
+
 test("an old table of contents is one finding, but a name that is known has its own", () => {
   const found = findings(check, { "README.md": "[a](#a)\n[b](#b)\n[c](#c)\n[d](#set-up)\n\n## Setup\n" });
   assert.deepEqual(

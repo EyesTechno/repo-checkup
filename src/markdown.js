@@ -118,13 +118,17 @@ const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&nbsp
 
 const PUNCTUATION = /[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu;
 
+// Such as <b> or </a>. In <file_name> there is a "_", so it is not a tag and GitHub shows it.
+// https://spec.commonmark.org/0.31.2/#tag-name
+const TAG = /<\/?[a-z][a-z0-9-]*(?=[\s/>])[^>]*>/gi;
+
 // The text of a heading as the reader sees it. What is inside code is not markup.
 const plain = (title) =>
   title
     .replace(/(`+)(.+?)\1/g, (_, mark, code) => code.replace(PUNCTUATION, ""))
     .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, "")
     .replace(/\[((?:[^[\]]|\[[^\]]*\])*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1")
-    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(TAG, "")
     .replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi, (entity) => ENTITIES[entity.toLowerCase()] ?? "")
     .trim();
 
