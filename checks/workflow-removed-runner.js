@@ -60,6 +60,7 @@ function check(file) {
         line,
         message: `GitHub removed the ${label} runners in ${date}, so this job cannot start.`,
         fix: `Use ${instead}.`,
+        cause: label.toLowerCase(),
       });
     }
   }
