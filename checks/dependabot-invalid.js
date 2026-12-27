@@ -26,58 +26,47 @@ function folderProblem(entry, folder, has) {
   }
 }
 
+// What is wrong in one of the "updates", which is at `path`, each with the path of its key.
+function entryProblems(entry, path, has) {
+  const lacks = missing(entry);
+  if (lacks) {
+    const message = `This entry does not have ${lacks}, so the whole file is not valid.`;
+    return [{ path, message, fix: "Add it, or remove the entry." }];
+  }
+  // Zero turns the entry off, so it does not have to find anything.
+  if (entry["open-pull-requests-limit"] === 0) return [];
+  // It looks for the files in that branch, which can have others.
+  if (entry["target-branch"]) return [];
+
+  const many = Array.isArray(entry.directories);
+  const folders = many ? entry.directories : [entry.directory];
+  return folders.flatMap((folder, i) => {
+    const message = folderProblem(entry, folder, has);
+    if (!message) return [];
+    const place = many ? [...path, "directories", i] : [...path, "directory"];
+    return { path: place, message, fix: "Correct the folder, or remove the entry." };
+  });
+}
+
+function problems(data, has) {
+  const updates = Array.isArray(data.updates) ? data.updates : [];
+  const inEntries = updates.flatMap((entry, i) =>
+    isObject(entry) ? entryProblems(entry, ["updates", i], has) : [],
+  );
+  if (data.version === 2) return inEntries;
+  const message = 'The Dependabot configuration needs "version: 2", so it is not used.';
+  return [{ path: ["version"], message, fix: 'Add "version: 2" at the top.' }, ...inEntries];
+}
+
 function check(file, has) {
   const { data, errors, line } = file.yaml;
-  const at = (path, message, fix) => ({ file: file.path, line: line(path), message, fix });
   if (errors.length) {
+    const message = "The Dependabot configuration is not valid YAML.";
     const fix = "Correct the YAML at this line. Until then Dependabot does not use the file.";
-    return [
-      {
-        file: file.path,
-        line: errors[0].line,
-        message: "The Dependabot configuration is not valid YAML.",
-        fix,
-      },
-    ];
+    return [{ file: file.path, line: errors[0].line, message, fix }];
   }
   if (!isObject(data)) return [];
-
-  const found = [];
-  if (data.version !== 2) {
-    found.push(
-      at(
-        ["version"],
-        'The Dependabot configuration needs "version: 2", so it is not used.',
-        'Add "version: 2" at the top.',
-      ),
-    );
-  }
-  const entries = Array.isArray(data.updates) ? data.updates : [];
-  entries.forEach((entry, i) => {
-    if (!isObject(entry)) return;
-    const path = ["updates", i];
-    const lacks = missing(entry);
-    if (lacks)
-      return found.push(
-        at(
-          path,
-          `This entry does not have ${lacks}, so the whole file is not valid.`,
-          "Add it, or remove the entry.",
-        ),
-      );
-
-    // Zero turns the entry off, so it does not have to find anything.
-    if (entry["open-pull-requests-limit"] === 0) return;
-    // It looks for the files in that branch, which can have others.
-    if (entry["target-branch"]) return;
-    const many = Array.isArray(entry.directories);
-    (many ? entry.directories : [entry.directory]).forEach((folder, j) => {
-      const message = folderProblem(entry, folder, has);
-      const place = many ? [...path, "directories", j] : [...path, "directory"];
-      if (message) found.push(at(place, message, "Correct the folder, or remove the entry."));
-    });
-  });
-  return found;
+  return problems(data, has).map(({ path, message, fix }) => ({ file: file.path, line: line(path), message, fix }));
 }
 
 export default {
