@@ -15,6 +15,7 @@ These files are left out:
 - Pages with settings between `---` at the top, and folders such as `content` or `website`. They are for a website, with other paths.
 - Texts about the past, such as `CHANGELOG.md` or a folder called `archive`.
 - Tests, templates, forms for issues and pull requests, and code of others.
+- Pages with three links or more where none works, neither from their folder nor from one above. A program copies them to another folder or includes them in another page.
 
 So are links to files that a `.gitignore` excludes, to folders that a build creates, and those that start with `/`.
 
