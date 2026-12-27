@@ -42,6 +42,17 @@ export function localLinks(file) {
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
 
+// The path that a link has from a folder above the page, or undefined. People often write it from
+// the top of the repository or of a package, so the closest folder is the best guess.
+function pathFromAbove(file, { target, path }, has) {
+  const written = decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
+  // With ./ or ../ it clearly starts in the folder of the page.
+  if (/^\.{0,2}\//.test(written)) return undefined;
+  const parts = file.path.split("/").slice(0, -1);
+  const folders = parts.map((_, i) => parts.slice(0, parts.length - 1 - i));
+  return folders.map((folder) => [...folder, written].join("/")).find((full) => full !== path && has(full));
+}
+
 // What to do about a link to a path that is not there.
 function advice(file, { target, path }, { has, ignores, paths }) {
   const from = (other) => posix.relative(posix.dirname(file.path), other);
@@ -49,11 +60,8 @@ function advice(file, { target, path }, { has, ignores, paths }) {
   if (EMAIL.test(target)) return `Write it as "mailto:${target}", so that it is an email address.`;
   const similar = paths.find((other) => other.toLowerCase() === path.toLowerCase());
   if (similar) return `Write it as "${from(similar)}": GitHub tells capital letters apart.`;
-  // Written as if the link started at the top. With ./ it clearly does not.
-  const top = decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
-  if (top !== path && !top.startsWith(".") && has(top)) {
-    return `Write it as "${from(top)}": the path starts in the folder of this file.`;
-  }
+  const above = pathFromAbove(file, { target, path }, has);
+  if (above) return `Write it as "${from(above)}": the path starts in the folder of this file.`;
   // Often a file with passwords, such as .env, that must not be added.
   if (ignores(path)) return "A .gitignore excludes the file, so only you have it: write its name without a link.";
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
