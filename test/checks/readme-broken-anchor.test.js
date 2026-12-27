@@ -82,6 +82,16 @@ test("the table of all-contributors", () => {
   assert.deepEqual(lines(check, { "README.md": readme.toSpliced(2, 1).join("\n") }), [2]);
 });
 
+test("the badge of all-contributors", () => {
+  const readme = [
+    "<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->",
+    "[![All Contributors](badge.svg)](#contributors-)",
+    "<!-- ALL-CONTRIBUTORS-BADGE:END -->",
+    "[no](#no)",
+  ];
+  assert.deepEqual(lines(check, { "README.md": readme.join("\n") }), [4]);
+});
+
 test("a file made to be slow", { timeout: 20_000 }, () => {
   const size = 200_000;
   for (const part of ["# a" + " ".repeat(size) + "b", "<a ".repeat(size / 3), `# ${"[".repeat(size)}`]) {
