@@ -1,4 +1,4 @@
-import { isObject, WORKFLOWS } from "../src/workflow.js";
+import { isObject, triggers, WORKFLOWS } from "../src/workflow.js";
 
 // Workflows that GitHub runs itself, with no file in the repository.
 const BUILT_IN = /^(pages[- ]build[- ]and[- ]deployment|pages-build-deployment|codeql|dependabot\b.*|copilot\b.*)$/i;
@@ -17,10 +17,11 @@ function check(file, known) {
 
   const list = names.map((name) => `"${name}"`).join(" or ");
   const similar = [...known].find((other) => other.toLowerCase() === names[0].toLowerCase());
+  const effect = triggers(file).length > 1 ? "only its other events start this one" : "this one never starts";
   return {
     file: file.path,
     line: file.yaml.line(["on", "workflow_run", "workflows"]),
-    message: `No workflow here is called ${list}, so this one never starts.`,
+    message: `No workflow here is called ${list}, so ${effect}.`,
     fix: similar
       ? `Write it as "${similar}". Capital letters count.`
       : 'Use the "name" at the top of the other workflow, not the name of its file.',

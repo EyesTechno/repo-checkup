@@ -14,6 +14,13 @@ test("names that no workflow has", () => {
   assert.deepEqual(at("[b.yml]"), [3]);
 });
 
+test("the message says if other events start it", () => {
+  const message = (text) => findings(check, { ".github/workflows/a.yml": text })[0].message;
+  const only = waiting("[Test]");
+  assert.match(message(only), /so this one never starts\.$/);
+  assert.match(message(only.replace("on:\n", "on:\n  push:\n")), /so only its other events start this one\.$/);
+});
+
 test("the fix gives the name when only the capital letters change", () => {
   const files = { ".github/workflows/a.yml": waiting("[build]"), ".github/workflows/b.yml": "name: Build" };
   assert.match(findings(check, files)[0].fix, /"Build"/);
