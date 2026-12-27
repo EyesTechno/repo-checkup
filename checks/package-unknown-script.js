@@ -1,4 +1,4 @@
-import { PACKAGES, packages, textEntries } from "../src/package-helpers.js";
+import { PACKAGES, packages, scriptsOf, textEntries } from "../src/package-helpers.js";
 
 const RUN = /(?:^|[\s;&|"'(])(npm|pnpm) run(?:-script)?(?: (?:-s|--silent))* ([\w:.-]+)(?=$|[\s;&|"')])([^;&|"']*)/g;
 // The script can run in another folder, or it does not matter if it is missing.
@@ -11,9 +11,8 @@ const isMissing = ({ wanted, options }, names) =>
   !names.has(wanted) && !wanted.startsWith("-") && !BUILT_IN.includes(wanted) && !OPTIONS.test(options);
 
 function check({ file, data }) {
-  const scripts = textEntries(data.scripts);
-  const names = new Set(scripts.map(([name]) => name));
-  return scripts
+  const names = new Set(textEntries(data.scripts).map(([name]) => name));
+  return scriptsOf(data)
     .filter(([, script]) => !ELSEWHERE.test(script))
     .flatMap(([name, script]) =>
       [...script.matchAll(RUN)]

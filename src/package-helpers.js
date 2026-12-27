@@ -17,6 +17,9 @@ export function packages(files) {
 export const textEntries = (value) =>
   isObject(value) ? Object.entries(value).filter(([, text]) => typeof text === "string") : [];
 
+// The scripts of a package as [name, text]. People turn one off by writing "_" before its name.
+export const scriptsOf = ({ scripts }) => textEntries(scripts).filter(([name]) => !name.startsWith("_"));
+
 const COMPARATOR = /^(\^|~|>=|<=|>|<|=)?v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/;
 
 const compare = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];

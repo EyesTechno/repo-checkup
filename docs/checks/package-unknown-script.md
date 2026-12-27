@@ -6,7 +6,7 @@ Severity: error.
 
 Scripts in `package.json` that use `npm run name` or `pnpm run name` when there is no script with that name in the same file.
 
-It leaves out the ones that run in another folder or workspace, and `--if-present`. `yarn run` is left out because it also runs the commands of the dependencies.
+It leaves out the ones that run in another folder or workspace, `--if-present`, and scripts whose name starts with `_`, which are often turned off. `yarn run` is left out because it also runs the commands of the dependencies.
 
 ## Why it matters
 

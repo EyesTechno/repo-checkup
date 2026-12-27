@@ -19,6 +19,10 @@ test("scripts that run a file that is not there", () => {
   assert.equal(script("NODE_ENV=test node a.js; node b.js", { "a.js": "" }).length, 1);
 });
 
+test("scripts that are turned off", () => {
+  assert.deepEqual(found({ scripts: { "_old:build": "node gone.js" } }), []);
+});
+
 test("scripts of a folder that is not there are one finding", () => {
   const scripts = { a: "node dev/a.js", b: "node dev/b.js", c: "node c.js" };
   const all = found({ scripts });

@@ -1,4 +1,4 @@
-import { PACKAGES, packages, textEntries } from "../src/package-helpers.js";
+import { PACKAGES, packages, scriptsOf, textEntries } from "../src/package-helpers.js";
 import { missingFolder, resolveFrom } from "../src/path-helpers.js";
 import { isObject } from "../src/workflow.js";
 
@@ -23,7 +23,7 @@ function named(data) {
 }
 
 const run = (data) =>
-  textEntries(data.scripts)
+  scriptsOf(data)
     .filter(([, script]) => !MOVES.test(script))
     .flatMap(([name, script]) =>
       [...script.matchAll(NODE)]

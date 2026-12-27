@@ -22,6 +22,12 @@ test("scripts that exist", () => {
   assert.deepEqual(script("npm run env"), [], "npm has it");
 });
 
+test("scripts that are turned off", () => {
+  const scripts = { "_old:build": "npm run gone", _shared: "x", go: "npm run _shared" };
+  assert.deepEqual(found({ scripts }), []);
+  assert.equal(found({ scripts: { ...scripts, go: "npm run _gone" } }).length, 1);
+});
+
 test("scripts of another place, or that are not needed", () => {
   for (const text of [
     "npm run build --if-present",
