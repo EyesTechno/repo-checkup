@@ -66,6 +66,8 @@ function check(file, has) {
         ),
       );
 
+    // Zero turns the entry off, so it does not have to find anything.
+    if (entry["open-pull-requests-limit"] === 0) return;
     // It looks for the files in that branch, which can have others.
     if (entry["target-branch"]) return;
     const many = Array.isArray(entry.directories);
