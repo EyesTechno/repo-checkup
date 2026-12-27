@@ -6,7 +6,7 @@ Severity: error.
 
 Files with the three markers of a merge conflict, in order: `<<<<<<< name`, `=======` and `>>>>>>> name`, each at the start of a line.
 
-Folders and files for tests are left out, and so are code blocks in Markdown and AsciiDoc, because guides about git show conflicts there. In other files, a conflict right below a line that ends with three backticks is an example too.
+Folders and files for tests are left out, and so are code blocks in Markdown and AsciiDoc, because guides about git show conflicts there. In other files, a conflict is an example too if the line above it opens a block with three backticks and the one below closes it.
 
 ## Why it matters
 

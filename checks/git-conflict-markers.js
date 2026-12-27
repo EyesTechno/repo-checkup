@@ -30,8 +30,10 @@ function withoutExamples({ path, text }) {
   return ASCIIDOC.test(path) ? withoutListings(text) : text;
 }
 
-// Programs can have a guide about git inside a text. There a line with ``` or \`\`\`diff comes first.
+// Programs can have a guide about git inside a text. There the conflict is between a line with ``` or
+// \`\`\`diff and another that closes it. A real conflict can start right below a block, but not end at one.
 const OPENS_EXAMPLE = /(?:\\?`){3}[\w-]*\s*$/;
+const CLOSES_EXAMPLE = /^\s*(?:\\?`){3}/;
 
 // The lines where a conflict starts: its three markers have to come in order.
 function conflicts(text) {
@@ -40,12 +42,13 @@ function conflicts(text) {
   let middle = false;
   text.split(/\r?\n/).forEach((line, i, all) => {
     if (/^<{7} \S/.test(line)) {
-      start = OPENS_EXAMPLE.test(all[i - 1]) ? 0 : i + 1;
+      start = i + 1;
       middle = false;
     } else if (start && line === "=======") {
       middle = true;
     } else if (start && middle && /^>{7} \S/.test(line)) {
-      found.push(start);
+      const isExample = OPENS_EXAMPLE.test(all[start - 2]) && CLOSES_EXAMPLE.test(all[i + 1]);
+      if (!isExample) found.push(start);
       start = 0;
     }
   });
