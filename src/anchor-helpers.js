@@ -8,13 +8,18 @@ const PAGE = /^(?:top|readme|user-content-fn.*|:~:.*|)$/i;
 // The emoji ⚙️ and ⚙ look the same, but only the first adds a character.
 const simple = (name) => name.replace(/\uFE0F/g, "").replace(/^user-content-/, "");
 
-// all-contributors writes this table, with links such as #infra-name that lead
-// nowhere. A change by hand is lost the next time it writes it.
+// all-contributors writes a table and a badge, with links such as #infra-name and #contributors-
+// that lead nowhere. A change by hand is lost the next time it writes them.
+const GENERATED = ["ALL-CONTRIBUTORS-LIST", "ALL-CONTRIBUTORS-BADGE"];
+
+// A function that says if a line is inside of one of those.
 function generatedLines(text) {
   const lines = text.split("\n");
-  const first = lines.findIndex((line) => line.includes("<!-- ALL-CONTRIBUTORS-LIST:START"));
-  const last = lines.findIndex((line) => line.includes("<!-- ALL-CONTRIBUTORS-LIST:END"));
-  return { first: first + 1, last: last + 1 };
+  const blocks = GENERATED.map((name) => ({
+    first: lines.findIndex((line) => line.includes(`<!-- ${name}:START`)) + 1,
+    last: lines.findIndex((line) => line.includes(`<!-- ${name}:END`)) + 1,
+  }));
+  return (line) => blocks.some(({ first, last }) => first && line > first && line < last);
 }
 
 function namesOf(file, cache) {
@@ -24,10 +29,10 @@ function namesOf(file, cache) {
 
 // The links of a page to a #section, of the page itself or of another, as { target, line, name, to }.
 function sectionLinks(page, { file }) {
-  const generated = generatedLines(page.text);
+  const isGenerated = generatedLines(page.text);
   const own = links(page.text)
     .filter(({ target }) => target.startsWith("#"))
-    .filter(({ line }) => !(generated.first && line > generated.first && line < generated.last))
+    .filter(({ line }) => !isGenerated(line))
     .map((link) => ({ ...link, to: page }));
   const others = localLinks(page)
     .filter(({ target, path }) => /\.md#/i.test(target) && path !== page.path)
