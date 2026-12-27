@@ -28,6 +28,7 @@ function check(file) {
       line: file.yaml.line([...path, "uses"]),
       message: `GitHub shut down ${uses.name}@${uses.ref}, so this step fails.`,
       fix: `Use ${first} or later, and read its release notes, because some options changed.`,
+      cause: `${uses.name}@${uses.ref}`,
     };
   });
 }

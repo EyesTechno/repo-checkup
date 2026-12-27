@@ -13,6 +13,13 @@ export const folderOf = (path) => path.slice(0, Math.max(path.lastIndexOf("/"), 
 
 export const nameOf = (path) => path.slice(path.lastIndexOf("/") + 1);
 
+// The first folder of a path that is not there, or undefined if only the file is missing.
+export function missingFolder(path, has) {
+  const parts = path.split("/");
+  const folders = parts.slice(1).map((_, i) => parts.slice(0, i + 1).join("/"));
+  return folders.find((folder) => !has(folder));
+}
+
 // Joins a path to the folder it starts from. Null if it leaves the repository.
 export function resolveFrom(folder, target) {
   const parts = folder ? folder.split("/") : [];

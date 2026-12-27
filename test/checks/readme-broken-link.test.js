@@ -80,6 +80,13 @@ test("one finding for each folder that is not there", () => {
   assert.match(two[0].message, /1 more link leads to it\.$/);
 });
 
+test("several links to the same file, or to a folder and what it had, are one finding", () => {
+  const [file, folder, ...others] = findings(check, { "README.md": "[a](a.md) [a](a.md#b)\n[b](b) [c](b/c.md)" });
+  assert.deepEqual(others, []);
+  assert.match(file.message, /not in the repository\. 1 more link leads to it\.$/);
+  assert.match(folder.message, /The folder "b" is not there, and 1 more link leads to it\.$/);
+});
+
 test("does not say to add a file that .gitignore excludes", () => {
   const ignores = (path) => path === ".env";
   const [ignored, other] = findings(check, { "README.md": "[a](./.env) [b](no.md)" }, [], ignores);

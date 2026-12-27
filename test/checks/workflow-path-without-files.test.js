@@ -52,7 +52,7 @@ test("the same pattern in several places is one finding", () => {
     ".github/workflows/b.yml": workflow(["doc/**"], "paths-ignore"),
   });
   assert.equal(found.length, 1);
-  assert.match(found[0].message, /It is also in 2 more places\.$/);
+  assert.match(found[0].message, /The same happens in line 7 and \.github\/workflows\/b\.yml:4\.$/);
 });
 
 test("patterns that match, or can match a new file", () => {

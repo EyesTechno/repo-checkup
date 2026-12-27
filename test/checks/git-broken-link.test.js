@@ -12,6 +12,14 @@ test("links that lead nowhere", () => {
   assert.match(found("docs/link", "../../a.md")[0].message, /outside/);
 });
 
+test("many links to another repository are one finding", () => {
+  const links = ["bin/a", "bin/b", "bin/c"].map((path) => ({ path, target: `../../other/${path}`, kind: "symlink" }));
+  const [first, ...others] = findings(check, { "a.md": "" }, links);
+  assert.deepEqual(others, []);
+  assert.equal(first.file, "bin/a");
+  assert.match(first.message, /The same happens in bin\/b and bin\/c\.$/);
+});
+
 test("links to someone's computer, without showing the path", () => {
   for (const target of ["/Users/ana/a.md", "/home/ana/a.md", "C:\\Users\\ana\\a.md"]) {
     const [finding] = found("link", target);

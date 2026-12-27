@@ -58,12 +58,15 @@ export function brokenAnchors(pages, context, counts = () => true) {
         const wanted = simple(name.toLowerCase());
         if (names.has(wanted)) return [];
         const place = to === page ? "this page" : to.path;
+        const fix = advice(wanted, names);
         return [
           {
             file: page.path,
             line,
             message: `The link to "${target}" does not move the page, because ${place} has no section with that name.`,
-            fix: advice(wanted, names),
+            fix,
+            // Often a whole table of contents is old. A name that is known stays on its own.
+            cause: [page.path, to.path, fix],
           },
         ];
       }),

@@ -1,5 +1,5 @@
 import { PACKAGES, packages, textEntries } from "../src/package-helpers.js";
-import { resolveFrom } from "../src/path-helpers.js";
+import { missingFolder, resolveFrom } from "../src/path-helpers.js";
 import { isObject } from "../src/workflow.js";
 
 // Only scripts that run in the folder of the package.
@@ -64,6 +64,7 @@ function check(item, context) {
       line: file.json.line(path),
       message: message(target),
       fix: "Correct the path, or add the file to git. If a build creates it, add its folder to .gitignore.",
+      cause: missingFolder(resolveFrom(folder, target), context.has),
     };
   });
 }

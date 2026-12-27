@@ -45,7 +45,8 @@ function check(file, context) {
   return pathFilters(file).flatMap((filter) => {
     const found = filter.entries.flatMap(({ pattern, path }) => {
       const wrong = problem(pattern, context);
-      return wrong ? { file: file.path, line: file.yaml.line(path), pattern, ...wrong } : [];
+      // The same pattern is often in several events and workflows.
+      return wrong ? { file: file.path, line: file.yaml.line(path), cause: pattern, ...wrong } : [];
     });
     if (!found.length || !neverStarts(filter, context.paths)) return found;
     const [first] = found;
@@ -54,21 +55,10 @@ function check(file, context) {
   });
 }
 
-// The same pattern is often in several events and workflows, and it is one thing to correct.
-function run(context) {
-  const all = context.files.flatMap((file) => check(file, context));
-  const groups = Map.groupBy(all, ({ pattern, severity }) => `${severity} ${pattern}`);
-  return [...groups.values()].map(([first, ...others]) => {
-    if (!others.length) return first;
-    const places = others.length === 1 ? "1 more place" : `${others.length} more places`;
-    return { ...first, message: `${first.message} It is also in ${places}.` };
-  });
-}
-
 export default {
   id: "workflow-path-without-files",
   title: "Path filter that matches no file",
   severity: "note",
   files: WORKFLOWS,
-  run,
+  run: (context) => context.files.flatMap((file) => check(file, context)),
 };

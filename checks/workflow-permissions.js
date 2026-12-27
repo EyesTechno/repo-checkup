@@ -32,6 +32,7 @@ function check(file) {
       line: line(unlimited[0].path),
       message: `No permissions are set for ${names}, so a setting of the repository decides if the token can write.`,
       fix: FIX,
+      cause: "no permissions",
     },
   ];
 }

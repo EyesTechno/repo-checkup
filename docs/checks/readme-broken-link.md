@@ -8,7 +8,7 @@ Links and images in the README that lead to a file or folder that is not tracked
 
 It does not look at websites, at `#sections` or at links that leave the repository, such as `../../issues`.
 
-If several links of a file lead to a folder that is not there, it is one finding.
+If several links of a file lead to the same file or folder that is not there, it is one finding.
 
 ## Why it matters
 

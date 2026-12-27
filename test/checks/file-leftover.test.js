@@ -5,13 +5,13 @@ import { findings } from "../context.js";
 
 const found = (...paths) => findings(check, Object.fromEntries(paths.map((path) => [path, null])));
 
-test("one finding for each kind and folder", () => {
+test("one finding for each kind", () => {
   const all = found("a/x.pyc", "a/y.pyc", "a/.DS_Store", "b/.DS_Store");
   assert.deepEqual(
     all.map(({ file }) => file),
-    ["a/.DS_Store", "a/x.pyc", "b/.DS_Store"],
+    ["a/.DS_Store", "a/x.pyc"],
   );
-  assert.match(all[1].message, /1 more in the same folder/);
+  assert.match(all[0].message, /The same happens in b\/\.DS_Store\.$/);
 });
 
 test("every kind", () => {

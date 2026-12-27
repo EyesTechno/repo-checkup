@@ -11,7 +11,7 @@ Tracked files that a system or a tool leaves behind:
 - `*.orig` and `*.rej`, from merges and patches, except `Cargo.toml.orig`, which [Cargo adds](https://doc.rust-lang.org/cargo/commands/cargo-package.html) to every package,
 - `*.pyc` and `*.pyo`, from Python.
 
-There is one finding for each kind and folder. In folders for tests, only the first two names are reported.
+There is one finding for each kind, with the other places in its message. In folders for tests, only the first two names are reported.
 
 ## Why it matters
 

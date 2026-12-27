@@ -11,6 +11,8 @@ Symbolic links that lead to:
 - a folder of someone's computer, such as `/Users/ana/file`,
 - a name that ends with a new line, which happens when a tool writes the target as if it were a text file.
 
+All the links that leave the repository are one finding, and so are all the ones to someone's computer.
+
 Links to other absolute paths, such as `/dev/null`, are left out because they can be on purpose. So are links in folders for tests, and links to something that `.gitignore` excludes, because a build can create it.
 
 ## Why it matters

@@ -36,6 +36,8 @@ The severity is one of these:
 
 If some findings of a check are worse than others, give them their own `severity`.
 
+If one mistake can cause many findings, give all of them the same `cause`, such as the name of the action. People see the first one, with a list of the other places.
+
 `run` gets a context and returns a list of findings. It cannot read the disk, use the network or run programs.
 
 - `files`: the files that match `files` in the check.

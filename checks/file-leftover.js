@@ -1,4 +1,4 @@
-import { folderOf, isTest, nameOf } from "../src/path-helpers.js";
+import { isTest, nameOf } from "../src/path-helpers.js";
 
 const KINDS = [
   { name: /^(\.DS_Store|Thumbs\.db)$/, what: "The system made this file to show the folder", always: true },
@@ -10,20 +10,15 @@ const KINDS = [
 ];
 
 function run({ paths }) {
-  const wrong = paths
+  return paths
     .map((path) => ({ path, kind: KINDS.find(({ name }) => name.test(nameOf(path))) }))
-    .filter(({ path, kind }) => kind && (kind.always || !isTest(path)));
-  const groups = Map.groupBy(wrong, ({ path, kind }) => `${KINDS.indexOf(kind)} ${folderOf(path)}`);
-
-  return [...groups.values()].map((group) => {
-    const [{ path, kind }] = group;
-    const more = group.length > 1 ? ` There are ${group.length - 1} more in the same folder.` : "";
-    return {
+    .filter(({ path, kind }) => kind && (kind.always || !isTest(path)))
+    .map(({ path, kind }) => ({
       file: path,
-      message: `${kind.what}. It is not part of the project.${more}`,
+      message: `${kind.what}. It is not part of the project.`,
       fix: 'Run "git rm --cached" on it and add its name to .gitignore.',
-    };
-  });
+      cause: kind.what,
+    }));
 }
 
 export default {
