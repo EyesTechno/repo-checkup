@@ -71,6 +71,21 @@ If a file is missing, use the path where it should be and leave out `line`.
 
 If another tool already does it better and people would use that tool anyway, it does not need to be here.
 
+## Where the rest is
+
+| File | What it does |
+| --- | --- |
+| `src/cli.js` | Reads the options of the command and prints the report |
+| `src/mcp.js` | The MCP server, with one tool to check a repository and another to explain a check |
+| `src/checkup.js` | Checks one repository. The command and the server both use it |
+| `src/git.js` | All that is asked to git: the files, what they contain and what `.gitignore` excludes |
+| `src/context.js` | What a check can see, made from that |
+| `src/run.js` | Runs the checks, and puts together and in order what they find |
+| `src/config.js`, `src/ignore.js` | The `.repo-checkup.yml` file and the comments that ignore a finding |
+| `src/formats/` | How a report is written: text, JSON, SARIF and for GitHub Actions |
+
+The tests of a check use files in memory, with `findings` and `lines` from `test/context.js`. The ones that need git make a real repository with `createRepo` from `test/repo.js`.
+
 ## Release a version
 
 1. Put the version in `package.json`, `package-lock.json`, `manifest.json` and `server.json`, also in its address, and in the examples of the README. `npm test` fails if one of the first four is different.
