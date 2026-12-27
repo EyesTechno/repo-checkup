@@ -72,12 +72,24 @@ test("jobs that somebody has to allow", () => {
   assert.deepEqual(at({ job: "    if: github.event.action != 'closed'" }), [7]);
 });
 
-test("an earlier step that can leave out forks", () => {
-  const found = (condition) =>
-    lines(check, { [PATH]: workflow({}).replace(`- uses: ${SHA}`, `- if: ${condition}\n        uses: ${SHA}`) });
-  assert.deepEqual(found("steps.gate.outputs.run == 'true'"), []);
-  assert.deepEqual(found("needs.gate.outputs.run == 'true'"), []);
-  assert.deepEqual(found("steps.cache.outputs.cache-hit != 'true'"), [8]);
+test("an earlier step or job that looks at who sends the pull request", () => {
+  const IS_FORK = "${{ github.event.pull_request.head.repo.fork }}";
+  const step = (earlier, condition = "steps.Gate.outputs.run == 'true'") => {
+    const taken = `- id: gate\n        ${earlier}\n      - if: ${condition}\n        uses: ${SHA}`;
+    return lines(check, { [PATH]: workflow({}).replace(`- uses: ${SHA}`, taken) });
+  };
+  assert.deepEqual(step(`run: ./gate.sh "${IS_FORK}"`), []);
+  assert.deepEqual(step("run: gh pr view 1 --json isCrossRepository"), []);
+  assert.deepEqual(step("run: gh api repos/a/b/collaborators/$NAME/permission"), []);
+  assert.deepEqual(step("uses: dorny/paths-filter@v3"), [10], "it only looks at the files");
+  assert.deepEqual(step(`run: echo "${IS_FORK}"`, "steps.other.outputs.run == 'true'"), [10]);
+
+  const job = (run) => {
+    const gate = `\n  gate:\n    steps:\n      - run: ${run}`;
+    return lines(check, { [PATH]: workflow({ job: "    if: needs.gate.outputs.run" }) + gate });
+  };
+  assert.deepEqual(job(`echo "${IS_FORK}"`), []);
+  assert.deepEqual(job("git diff --name-only"), [7]);
 });
 
 test("other events and other code", () => {
