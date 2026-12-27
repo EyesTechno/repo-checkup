@@ -17,8 +17,14 @@ export function packages(files) {
 export const textEntries = (value) =>
   isObject(value) ? Object.entries(value).filter(([, text]) => typeof text === "string") : [];
 
-// The scripts of a package as [name, text]. People turn one off by writing "_" before its name.
-export const scriptsOf = ({ scripts }) => textEntries(scripts).filter(([name]) => !name.startsWith("_"));
+// The scripts of a package as [name, text]. People turn one off by writing "_" before its name, but others
+// name so the parts of a script. Those are in the text of another one.
+export function scriptsOf({ scripts }) {
+  const all = textEntries(scripts);
+  const isUsed = (name) =>
+    all.some(([other, text]) => other !== name && text.split(/[\s"'&|;()]+/).includes(name));
+  return all.filter(([name]) => !name.startsWith("_") || isUsed(name));
+}
 
 const COMPARATOR = /^(\^|~|>=|<=|>|<|=)?v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/;
 

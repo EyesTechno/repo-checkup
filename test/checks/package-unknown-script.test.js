@@ -28,6 +28,11 @@ test("scripts that are turned off", () => {
   assert.equal(found({ scripts: { ...scripts, go: "npm run _gone" } }).length, 1);
 });
 
+test("a script that starts with _ and another one runs is not turned off", () => {
+  const scripts = { _shared: "npm run gone", go: "npm run _shared && node a.js" };
+  assert.match(found({ scripts })[0].message, /^The script "_shared" runs "npm run gone"/);
+});
+
 test("scripts of another place, or that are not needed", () => {
   for (const text of [
     "npm run build --if-present",
