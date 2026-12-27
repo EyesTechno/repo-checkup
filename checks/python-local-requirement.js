@@ -3,7 +3,8 @@ import { isTest } from "../src/path-helpers.js";
 const LOCAL = /^\s*(?:(?:-e|--editable)[\s=]+)?(?:([\w.-]+)(?:\[[^\]]*\])?\s*@\s*)?file:\/\/(\S+)/i;
 // Folders of people, and the ones where Conda builds its packages. Others, such
 // as /app, can exist in the image where the project is installed.
-const PERSONAL = /^\/(Users|home|root|tmp|private|croot|work|opt\/conda|[A-Za-z]:|.*(feedstock_root|conda-bld|_work))\//;
+const PERSONAL =
+  /^\/(Users|home|root|tmp|private|croot|work|opt\/conda|[A-Za-z]:|.*(feedstock_root|conda-bld|_work))\//;
 
 function check({ path, lines }) {
   if (isTest(path)) return [];
@@ -19,7 +20,9 @@ function check({ path, lines }) {
     file: path,
     line,
     message: `${what} from a folder of the computer where the file was made, so nobody else can install it.${more}`,
-    fix: 'Write the version instead, such as "name==1.2.3". "pip list --format=freeze" writes the list without folders.',
+    fix:
+      'Write the version instead, such as "name==1.2.3". ' +
+      '"pip list --format=freeze" writes the list without folders.',
   };
 }
 

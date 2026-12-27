@@ -22,7 +22,8 @@ function folderProblem(entry, folder, has) {
   const manifest =
     Object.hasOwn(MANIFESTS, entry["package-ecosystem"]) && MANIFESTS[entry["package-ecosystem"]];
   if (manifest && !has(posix.join(path, manifest))) {
-    return `There is no ${manifest} in ${path ? `"${path}"` : "the main folder"}, so Dependabot cannot update anything there.`;
+    const where = path ? `"${path}"` : "the main folder";
+    return `There is no ${manifest} in ${where}, so Dependabot cannot update anything there.`;
   }
 }
 

@@ -13,10 +13,16 @@ const NPM = ["package-lock.json", "npm-shrinkwrap.json"];
 const CACHES = { npm: [...NPM, "yarn.lock"], yarn: ["yarn.lock"], pnpm: ["pnpm-lock.yaml"] };
 
 // Steps that can create a lockfile, or bring files from another place.
-const CREATES =
-  /lock|shrinkwrap|\bnpm (i|install|init|create)\b|\b(yarn|pnpm)( install)?\s*$|\bgit (clone|checkout|switch|pull|fetch|restore)\b|\btar\b|unzip/m;
+const CREATES = [
+  /lock|shrinkwrap/,
+  /\bnpm (i|install|init|create)\b/,
+  /\b(yarn|pnpm)( install)?\s*$/m,
+  /\bgit (clone|checkout|switch|pull|fetch|restore)\b/,
+  /\btar\b|unzip/,
+];
 const creates = ({ step }) =>
-  CREATES.test(step.run ?? "") || /download-artifact|\/cache\b|^[.$]\//.test(step.uses ?? "");
+  CREATES.some((command) => command.test(step.run ?? "")) ||
+  /download-artifact|\/cache\b|^[.$]\//.test(step.uses ?? "");
 
 function npmCi(file, owner, item, has) {
   return commands(file, owner, item).flatMap(({ text, line, folder }) => {
@@ -25,9 +31,10 @@ function npmCi(file, owner, item, has) {
     const folders = parents(folder);
     if (!has(inFolder(folder, "package.json"))) return [];
     if (folders.some((parent) => NPM.some((name) => has(inFolder(parent, name))))) return [];
+    const where = folder ? `"${folder}"` : "the repository";
     return {
       line,
-      message: `"npm ci" needs a package-lock.json, and there is none in ${folder ? `"${folder}"` : "the repository"}, so it fails.`,
+      message: `"npm ci" needs a package-lock.json, and there is none in ${where}, so it fails.`,
       fix: 'Run "npm install" and add package-lock.json to git, or use "npm install" here.',
     };
   });
@@ -42,7 +49,9 @@ function nodeCache(file, { step, path }, { has, paths }) {
   );
   return {
     line: file.yaml.line([...path, "with", "cache"]),
-    message: `setup-node needs ${names.join(" or ")} at the top of the repository for its cache, and there is none, so it fails.`,
+    message:
+      `setup-node needs ${names.join(" or ")} at the top of the repository for its cache, ` +
+      "and there is none, so it fails.",
     fix: other
       ? `Add "cache-dependency-path: ${other}", or remove "cache".`
       : 'Add the lockfile to git, or remove "cache".',

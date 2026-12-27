@@ -4,7 +4,8 @@ import check from "../../checks/license-placeholder.js";
 import { findings, lines } from "../context.js";
 
 const MIT =
-  "\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated files\n";
+  "\nPermission is hereby granted, free of charge, to any person obtaining a copy\n" +
+  "of this software and associated files\n";
 const BSD =
   "\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that\n";
 

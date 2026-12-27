@@ -8,7 +8,11 @@ export const licensePaths = (paths) => paths.filter((path) => FILE.test(path));
 // A sentence that only the text of that license has.
 const TEXTS = {
   MIT: /Permission is hereby granted, free of charge, to any person obtaining a copy of this software/i,
-  ISC: /Permission to use, copy, modify, and\/?(?:or)? ?distribute this software for any purpose with or without fee is hereby granted, provided/i,
+  ISC: new RegExp(
+    "Permission to use, copy, modify, and/?(?:or)? ?distribute this software " +
+      "for any purpose with or without fee is hereby granted, provided",
+    "i",
+  ),
   BSD: /Redistribution and use in source and binary forms, with or without modification, are permitted/i,
   "Apache-2.0": /Apache License,? Version 2\.0/i,
   "MPL-2.0": /Mozilla Public License,? Version 2\.0/i,

@@ -24,10 +24,11 @@ function problem({ pattern, owners }, later, { has, paths }) {
     };
   }
   const literal = pattern.replace(/^\/|\/$/g, "").replace(/\\(.)/g, "$1");
-  if (pattern.startsWith("!") || (hasRange(pattern) && !has(literal))) {
+  const isException = pattern.startsWith("!");
+  if (isException || (hasRange(pattern) && !has(literal))) {
     return {
-      message: `CODEOWNERS does not accept ${pattern.startsWith("!") ? '"!"' : '"[ ]"'} in a path, so this line does nothing.`,
-      fix: pattern.startsWith("!")
+      message: `CODEOWNERS does not accept ${isException ? '"!"' : '"[ ]"'} in a path, so this line does nothing.`,
+      fix: isException
         ? "Write the path without the ! and without owners, below the line it is an exception to."
         : "Write one line for each path, or use *.",
     };

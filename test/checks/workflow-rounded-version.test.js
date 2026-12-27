@@ -3,10 +3,16 @@ import test from "node:test";
 import check from "../../checks/workflow-rounded-version.js";
 import { findings, lines } from "../context.js";
 
-const step = (input) =>
-  lines(check, {
-    ".github/workflows/a.yml": `on: push\njobs:\n  a:\n    steps:\n      - uses: a/b@v1\n        with:\n          ${input}\n`,
-  }).length === 1;
+const workflow = (input) => [
+  "on: push",
+  "jobs:",
+  "  a:",
+  "    steps:",
+  "      - uses: a/b@v1",
+  "        with:",
+  `          ${input}`,
+];
+const step = (input) => lines(check, { ".github/workflows/a.yml": workflow(input).join("\n") }).length === 1;
 
 test("inputs that lose their last zero", () => {
   for (const input of [

@@ -3,10 +3,16 @@ import test from "node:test";
 import check from "../../checks/workflow-script-injection.js";
 import { findings, lines } from "../context.js";
 
-const inRun = (expression) =>
-  lines(check, {
-    ".github/workflows/a.yml": `on: [issues, pull_request_target]\njobs:\n  a:\n    steps:\n      - run: |\n          date\n          echo "\${{ ${expression} }}"\n`,
-  }).length === 1;
+const workflow = (expression) => [
+  "on: [issues, pull_request_target]",
+  "jobs:",
+  "  a:",
+  "    steps:",
+  "      - run: |",
+  "          date",
+  `          echo "\${{ ${expression} }}"`,
+];
+const inRun = (expression) => lines(check, { ".github/workflows/a.yml": workflow(expression).join("\n") }).length === 1;
 
 test("text that strangers write", () => {
   for (const expression of [
@@ -45,10 +51,16 @@ test("values that they cannot choose, or that are not printed", () => {
 });
 
 test("a job that leaves out forks has no pull requests of strangers, but anyone can comment on one", () => {
+  const withJob = (condition, expression) => [
+    "on: pull_request_target",
+    "jobs:",
+    "  a:",
+    `    if: ${condition}`,
+    "    steps:",
+    `      - run: echo \${{ ${expression} }}`,
+  ];
   const inJob = (condition, expression) =>
-    lines(check, {
-      ".github/workflows/a.yml": `on: pull_request_target\njobs:\n  a:\n    if: ${condition}\n    steps:\n      - run: echo \${{ ${expression} }}\n`,
-    });
+    lines(check, { ".github/workflows/a.yml": withJob(condition, expression).join("\n") });
   const own = "github.event.pull_request.head.repo.full_name == github.repository";
   const branch = "github.event.pull_request.head.ref";
   assert.deepEqual(inJob(own, branch), []);
@@ -131,10 +143,14 @@ test("a quoted block is safe for JSON, but not for text with several lines", () 
 });
 
 test("github.head_ref is empty without a pull request", () => {
-  const at = (on) =>
-    lines(check, {
-      ".github/workflows/a.yml": `on: ${on}\njobs:\n  a:\n    steps:\n      - run: echo \${{ github.head_ref || github.ref_name }}\n`,
-    });
+  const startedBy = (on) => [
+    `on: ${on}`,
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - run: echo ${{ github.head_ref || github.ref_name }}",
+  ];
+  const at = (on) => lines(check, { ".github/workflows/a.yml": startedBy(on).join("\n") });
   assert.deepEqual(at("push"), []);
   assert.deepEqual(at("{ push: { branches: [main] }, workflow_dispatch: }"), []);
   for (const on of ["[push, pull_request]", "pull_request_target", "[push, workflow_call]"]) {

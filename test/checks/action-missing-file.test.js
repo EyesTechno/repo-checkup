@@ -3,7 +3,8 @@ import test from "node:test";
 import check from "../../checks/action-missing-file.js";
 import { findings, lines } from "../context.js";
 
-const at = (runs, others = {}, path = "action.yml") => lines(check, { [path]: `runs:\n  ${runs.join("\n  ")}\n`, ...others });
+const at = (runs, others = {}, path = "action.yml") =>
+  lines(check, { [path]: `runs:\n  ${runs.join("\n  ")}\n`, ...others });
 
 test("files that are not in git", () => {
   assert.deepEqual(at(["using: node24", "main: index.js"]), [3]);

@@ -8,7 +8,8 @@ const GAPS = [
   },
   {
     file: /^(?:\.github\/|docs\/)?security\.md$/i,
-    text: /^Use this section to tell people (?:about which versions of your project are|how to report a vulnerability)/i,
+    text:
+      /^Use this section to tell people (?:about which versions of your project are|how to report a vulnerability)/i,
     message:
       "This is still the text of GitHub's template, so it does not say how to report a security problem.",
     fix: "Write which versions get fixes and how to report a problem in private.",

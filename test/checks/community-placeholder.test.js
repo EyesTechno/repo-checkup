@@ -16,8 +16,19 @@ test("a code of conduct with nobody to write to", () => {
 });
 
 test("a security policy that is still the template", () => {
-  const text =
-    "# Security Policy\n\n## Supported Versions\n\nUse this section to tell people about which versions of your project are\ncurrently being supported with security updates.\n\n## Reporting a Vulnerability\n\nUse this section to tell people how to report a vulnerability.\n";
+  const text = [
+    "# Security Policy",
+    "",
+    "## Supported Versions",
+    "",
+    "Use this section to tell people about which versions of your project are",
+    "currently being supported with security updates.",
+    "",
+    "## Reporting a Vulnerability",
+    "",
+    "Use this section to tell people how to report a vulnerability.",
+    "",
+  ].join("\n");
   assert.deepEqual(lines(check, { ".github/SECURITY.md": text }), [5], "only once");
   assert.deepEqual(lines(check, { "SECURITY.md": text.split("\n").slice(7).join("\n") }), [3]);
 });

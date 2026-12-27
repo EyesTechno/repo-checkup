@@ -29,7 +29,9 @@ function run({ submodules, file }) {
     return {
       file: path,
       message: `"${path}" is stored as a submodule but is not in ${FILE}, so its files are missing for everybody else.`,
-      fix: `If it should be part of this repository, run "git rm --cached ${path}", delete the .git folder inside it and add it again. If not, use "git submodule add".`,
+      fix:
+        `If it should be part of this repository, run "git rm --cached ${path}", ` +
+        'delete the .git folder inside it and add it again. If not, use "git submodule add".',
     };
   });
 }

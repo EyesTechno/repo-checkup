@@ -51,10 +51,16 @@ test("composite actions, with the line", () => {
 });
 
 test("jobs and steps that are turned off", () => {
-  const at = (job, step) =>
-    lines(check, {
-      ".github/workflows/a.yml": `on: push\njobs:\n  a:\n    if: ${job}\n    steps:\n      - if: ${step}\n        uses: actions/cache@v2\n`,
-    });
+  const workflow = (job, step) => [
+    "on: push",
+    "jobs:",
+    "  a:",
+    `    if: ${job}`,
+    "    steps:",
+    `      - if: ${step}`,
+    "        uses: actions/cache@v2",
+  ];
+  const at = (job, step) => lines(check, { ".github/workflows/a.yml": workflow(job, step).join("\n") });
   assert.deepEqual(at("false", "true"), []);
   assert.deepEqual(at("true", "${{ false }}"), []);
   assert.deepEqual(at("true", "true"), [7]);

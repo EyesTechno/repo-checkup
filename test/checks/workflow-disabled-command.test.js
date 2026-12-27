@@ -3,8 +3,10 @@ import test from "node:test";
 import check from "../../checks/workflow-disabled-command.js";
 import { findings, lines } from "../context.js";
 
-const workflow = (...script) =>
-  ["on: push", "jobs:", "  a:", "    steps:", "      - run: |", ...script.map((line) => `          ${line}`)].join("\n");
+const workflow = (...script) => {
+  const commands = script.map((line) => `          ${line}`);
+  return ["on: push", "jobs:", "  a:", "    steps:", "      - run: |", ...commands].join("\n");
+};
 const at = (...script) => lines(check, { ".github/workflows/a.yml": workflow(...script) });
 
 test("commands that are disabled", () => {

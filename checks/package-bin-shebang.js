@@ -14,10 +14,13 @@ function check({ file, data, folder }, { file: find, has }) {
   return bins.flatMap(([name, target]) => {
     const program = find(resolveFrom(folder, target) ?? "");
     if (!program?.readable || !SCRIPT.test(program.path) || program.text.startsWith("#!")) return [];
+    const command = name || data.name || file.path;
     return {
       file: program.path,
       line: 1,
-      message: `This is the command "${name || data.name || file.path}", but its first line does not say that Node.js runs it, so it fails on Linux and macOS.`,
+      message:
+        `This is the command "${command}", but its first line does not say that Node.js runs it, ` +
+        "so it fails on Linux and macOS.",
       fix: 'Start the file with "#!/usr/bin/env node".',
     };
   });

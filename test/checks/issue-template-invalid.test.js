@@ -47,8 +47,14 @@ test("options that are wrong", () => {
 });
 
 test("links without what GitHub needs", () => {
-  const text =
-    "contact_links:\n  - name: Chat\n    url: https://example.com\n    about: Talk\n  - name: Security\n    about: Write\n";
+  const text = [
+    "contact_links:",
+    "  - name: Chat",
+    "    url: https://example.com",
+    "    about: Talk",
+    "  - name: Security",
+    "    about: Write",
+  ].join("\n");
   const [finding, ...rest] = findings(check, at("config.yml", text));
   assert.equal(finding.line, 5);
   assert.match(finding.message, /no "url"/);
@@ -61,7 +67,8 @@ test("templates that work", () => {
     [],
   );
   assert.deepEqual(findings(check, at("bug.md", "---\nname: Bug\nabout: A bug\n---\n")), []);
-  assert.deepEqual(findings(check, { ...form(input("A")), ...at("faq.yml", "name: FAQ\ndescription: B\nbody:\n" + input("A")) }), []);
+  const faq = at("faq.yml", "name: FAQ\ndescription: B\nbody:\n" + input("A"));
+  assert.deepEqual(findings(check, { ...form(input("A")), ...faq }), []);
   assert.deepEqual(findings(check, at("config.yml", "blank_issues_enabled: false\n")), []);
   assert.deepEqual(findings(check, at("README.md", "# About these\n")), []);
   assert.deepEqual(findings(check, form(input("A", "a") + input("A", "b") + input("A"))), []);
