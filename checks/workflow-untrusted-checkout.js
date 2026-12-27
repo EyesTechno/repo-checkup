@@ -12,6 +12,9 @@ const REPOSITORY = /github\.event\.(pull_request\.head\.repo|workflow_run\.head_
 // Conditions that can leave out the code of strangers.
 const GUARD =
   /head\.repo|head_repository|\.user\.|author_association|(triggering_)?actor|label|workflow_run\.event|event_name|permission|approved/;
+// An earlier step can decide it, as in steps.gate.outputs.run == 'true'. One that looks for a cache does not.
+const DECIDED = /\b(?:steps|needs)\.[\w-]+\.outputs\.(?!cache)/;
+const isGuarded = (condition = "") => [GUARD, DECIDED].some((part) => part.test(normalize(String(condition))));
 
 // Commands that run code or settings of the folder they are in.
 const RUNS =
@@ -49,15 +52,14 @@ function refuses(step, ref) {
 
 function checkJob(file, { job, steps }, all) {
   const needed = [job.needs ?? []].flat().map((id) => all[id]);
-  if (job.environment || [job, ...needed].some((item) => GUARD.test(normalize(String(item?.if ?? "")))))
-    return [];
+  if (job.environment || [job, ...needed].some((item) => isGuarded(item?.if))) return [];
 
   return steps.flatMap(({ step, path }, i) => {
     const uses = parseUses(step.uses);
     if (uses?.name !== "actions/checkout" || !isObject(step.with)) return [];
     const { ref = "", repository = "" } = step.with;
     if (!REF.test(normalize(String(ref))) && !REPOSITORY.test(normalize(String(repository)))) return [];
-    if (/event_name/.test(ref) || GUARD.test(normalize(String(step.if ?? "")))) return [];
+    if (/event_name/.test(ref) || isGuarded(step.if)) return [];
 
     const at = { file: file.path, line: file.yaml.line([...path, "uses"]) };
     if (refuses(step, uses.ref)) {

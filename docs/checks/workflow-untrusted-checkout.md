@@ -9,7 +9,7 @@ Workflows with `pull_request_target`, or a `workflow_run` that follows a workflo
 - a later step runs it, for example with `npm ci` or a script, and the job has secrets or can write
 - or that version of `actions/checkout` refuses it, so the job fails for forks
 
-Jobs with a condition on the author, the repository or a label, or with an `environment`, are left out, because somebody decides if they run.
+Jobs with a condition on the author, the repository or a label, or with an `environment`, are left out, because somebody decides if they run. So are the ones with a condition on the output of an earlier step or job, such as `steps.gate.outputs.run == 'true'`, because this check does not know what that one decides.
 
 ## Why it matters
 

@@ -44,6 +44,19 @@ test("values that they cannot choose, or that are not printed", () => {
   }
 });
 
+test("a job that leaves out forks has no pull requests of strangers, but anyone can comment on one", () => {
+  const inJob = (condition, expression) =>
+    lines(check, {
+      ".github/workflows/a.yml": `on: pull_request_target\njobs:\n  a:\n    if: ${condition}\n    steps:\n      - run: echo \${{ ${expression} }}\n`,
+    });
+  const own = "github.event.pull_request.head.repo.full_name == github.repository";
+  const branch = "github.event.pull_request.head.ref";
+  assert.deepEqual(inJob(own, branch), []);
+  assert.deepEqual(inJob(own.replace("==", "!="), branch), [6]);
+  assert.deepEqual(inJob(`${own} || github.event.action == 'opened'`, branch), [6]);
+  assert.deepEqual(inJob(own, "github.event.comment.body"), [6]);
+});
+
 test("one finding for each place, with its line", () => {
   const steps = [
     "on: [issues, pull_request_target]",

@@ -1,4 +1,5 @@
 import { expressions, normalize } from "../src/workflow-expression-helpers.js";
+import { leavesOutForks } from "../src/workflow-stranger-helpers.js";
 import { jobs, triggers, WORKFLOWS } from "../src/workflow.js";
 
 const ACTOR = /(?<![\w.-])github\.(?:triggering_)?actor\s*==\s*'([\w-]+\[bot\])'/gi;
@@ -9,6 +10,7 @@ function check(file) {
   return jobs(file)
     .flatMap(({ job, path }) => expressions(file, job, path))
     .filter(({ path, text }) => path.at(-1) === "if" && !AUTHOR.test(normalize(text)))
+    .filter(({ text }) => !leavesOutForks(text))
     .flatMap(({ text, line }) => [...text.matchAll(ACTOR)].map((match) => ({ bot: match[1], line })))
     .map(({ bot, line }) => ({
       file: file.path,

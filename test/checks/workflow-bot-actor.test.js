@@ -28,6 +28,14 @@ test("conditions that are right", () => {
   assert.deepEqual(at("github.actor == 'someone'"), []);
 });
 
+test("conditions that leave out forks", () => {
+  const bot = "github.actor == 'dependabot[bot]'";
+  const head = "github.event.pull_request.head.repo.full_name";
+  assert.deepEqual(at(`${bot} && ${head} == github.repository`), []);
+  assert.deepEqual(at(`${bot} && ${head} == 'ana/app'`), []);
+  assert.deepEqual(at(`${bot} || ${head} == github.repository`), [4]);
+});
+
 test("events without the secrets of the repository", () => {
   assert.deepEqual(at("github.actor == 'dependabot[bot]'", "pull_request"), []);
 });
