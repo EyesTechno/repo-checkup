@@ -1,5 +1,5 @@
-import { isPrivate, scriptPath, untrustedValue } from "../src/workflow-untrusted-helpers.js";
-import { ACTIONS, stepLists, WORKFLOWS } from "../src/workflow.js";
+import { checkOpenSteps, scriptPath, untrustedValue } from "../src/workflow-untrusted-helpers.js";
+import { ACTIONS, WORKFLOWS } from "../src/workflow.js";
 
 // The lines inside << 'END', where the shell changes nothing. JSON cannot close
 // it, because its texts have no line breaks.
@@ -29,15 +29,10 @@ function checkStep(file, owner, item) {
     }));
 }
 
-function check(file) {
-  if (isPrivate(file)) return [];
-  return stepLists(file).flatMap((owner) => owner.steps.flatMap((item) => checkStep(file, owner, item)));
-}
-
 export default {
   id: "workflow-script-injection",
   title: "Script that includes text written by strangers",
   severity: "error",
   files: [...WORKFLOWS, ...ACTIONS],
-  run: ({ files }) => files.flatMap(check),
+  run: ({ files }) => checkOpenSteps(files, checkStep),
 };

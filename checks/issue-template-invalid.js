@@ -1,8 +1,8 @@
 import { frontMatter } from "../src/front-matter-helpers.js";
+import { isObject } from "../src/workflow.js";
 
 const TYPES = ["checkboxes", "dropdown", "input", "markdown", "textarea", "upload"];
 
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
@@ -65,30 +65,32 @@ function checkOptions(field, path, yaml, report) {
       "Remove one or change it.",
     );
   }
-  if (field.type === "checkboxes") {
-    options.forEach((option, i) => {
-      if (isText(option?.label)) return;
-      report(yaml.line([...at, i]), 'This checkbox has no "label".', 'Write it as "- label: the text".');
-    });
-    return;
+  const checkOption = field.type === "checkboxes" ? checkCheckbox : checkChoice;
+  options.forEach((option, i) => checkOption(option, [...at, i], yaml, report));
+}
+
+function checkCheckbox(option, path, yaml, report) {
+  if (isText(option?.label)) return;
+  report(yaml.line(path), 'This checkbox has no "label".', 'Write it as "- label: the text".');
+}
+
+// One of the options of a dropdown.
+function checkChoice(option, path, yaml, report) {
+  // GitHub reads yes, no, on and off as true or false too.
+  const [found] = yaml.matches(path, /^(?:true|false|yes|no|on|off)$/gi);
+  if (found) {
+    report(
+      found.line,
+      `GitHub reads the option ${found.match[0]} as true or false, not as text.`,
+      `Write it as "${found.match[0]}", with quotes.`,
+    );
+  } else if (/^none$/i.test(option)) {
+    report(
+      yaml.line(path),
+      `"${option}" is reserved by GitHub and cannot be an option.`,
+      "Remove it: GitHub adds it when the field is not required. Or use other words.",
+    );
   }
-  options.forEach((option, i) => {
-    // GitHub reads yes, no, on and off as true or false too.
-    const [found] = yaml.matches([...at, i], /^(?:true|false|yes|no|on|off)$/gi);
-    if (found) {
-      report(
-        found.line,
-        `GitHub reads the option ${found.match[0]} as true or false, not as text.`,
-        `Write it as "${found.match[0]}", with quotes.`,
-      );
-    } else if (/^none$/i.test(option)) {
-      report(
-        yaml.line([...at, i]),
-        `"${option}" is reserved by GitHub and cannot be an option.`,
-        "Remove it: GitHub adds it when the field is not required. Or use other words.",
-      );
-    }
-  });
 }
 
 function checkField(field, path, yaml, report) {
@@ -140,7 +142,11 @@ function checkForm({ yaml }, report) {
       "Add a field, such as a textarea.",
     );
   }
+  checkRepeated(body, yaml, report);
+}
 
+// Two fields that GitHub cannot tell apart.
+function checkRepeated(body, yaml, report) {
   const inputs = body.map((field) => (field?.type === "markdown" ? undefined : field));
   const id = repeated(inputs.map((field) => field?.id));
   if (id >= 0) {

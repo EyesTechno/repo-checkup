@@ -1,5 +1,5 @@
-import { isPrivate, printed, scriptPath, untrustedEnv } from "../src/workflow-untrusted-helpers.js";
-import { ACTIONS, stepLists, WORKFLOWS } from "../src/workflow.js";
+import { checkOpenSteps, printed, scriptPath, untrustedEnv } from "../src/workflow-untrusted-helpers.js";
+import { ACTIONS, WORKFLOWS } from "../src/workflow.js";
 
 function checkStep(file, owner, item) {
   const path = scriptPath(item);
@@ -27,10 +27,5 @@ export default {
   title: "Variable with text written by strangers put in a script",
   severity: "error",
   files: [...WORKFLOWS, ...ACTIONS],
-  run: ({ files }) =>
-    files
-      .filter((file) => !isPrivate(file))
-      .flatMap((file) =>
-        stepLists(file).flatMap((owner) => owner.steps.flatMap((item) => checkStep(file, owner, item))),
-      ),
+  run: ({ files }) => checkOpenSteps(files, checkStep),
 };

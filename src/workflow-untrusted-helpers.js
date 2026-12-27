@@ -1,5 +1,5 @@
 import { isStepWithoutStrangers } from "./workflow-stranger-helpers.js";
-import { isObject, triggers } from "./workflow.js";
+import { isObject, stepLists, triggers } from "./workflow.js";
 
 // Values that anyone who opens an issue or a pull request can choose.
 const UNTRUSTED = [
@@ -67,9 +67,18 @@ export function untrustedValue(expression, file, owner, item) {
 }
 
 // If only people with access can start a workflow, there is no text from strangers.
-export function isPrivate(file) {
+function isPrivate(file) {
   const events = triggers(file);
   return events.length > 0 && events.every((event) => ["schedule", "workflow_dispatch"].includes(event));
+}
+
+// What `check` finds in each step that can get text from strangers. It gets the file, the
+// job or action that has the step, and the step.
+export function checkOpenSteps(files, check) {
+  const open = files.filter((file) => !isPrivate(file));
+  return open.flatMap((file) =>
+    stepLists(file).flatMap((owner) => owner.steps.flatMap((item) => check(file, owner, item))),
+  );
 }
 
 // The path of the script that a step runs, or null.

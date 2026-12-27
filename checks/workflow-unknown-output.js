@@ -49,42 +49,49 @@ function outputsOf(job, fileAt) {
   return isObject(outputs) ? lower(Object.keys(outputs)) : undefined;
 }
 
-const missingOutput = ({ name, output }) => ({
-  message: `The job "${name}" has no output called "${output}", so this is always empty.`,
-  fix: `Add ${output} to the "outputs" of that job, or correct the name.`,
-});
+// The finding for an output that a known job does not have, in a list that is empty if it
+// has it. `outputs` are the ones of each job.
+function missingOutput({ name, output }, line, outputs) {
+  if (output === undefined || outputs.get(name)?.has(output) !== false) return [];
+  return [
+    {
+      line,
+      message: `The job "${name}" has no output called "${output}", so this is always empty.`,
+      fix: `Add ${output} to the "outputs" of that job, or correct the name.`,
+    },
+  ];
+}
 
-function check(file, fileAt) {
-  const all = jobs(file);
-  const { data } = file.yaml;
-  const outputs = new Map(all.map(({ id, job }) => [id.toLowerCase(), outputsOf(job, fileAt)]));
-  const lacks = ({ name, output }) => output !== undefined && outputs.get(name)?.has(output) === false;
-
-  const inSteps = stepLists(file).flatMap(({ id, job, path, steps }) => [
+const wrongSteps = (file) =>
+  stepLists(file).flatMap(({ id, job, path, steps }) => [
     ...unknownSteps(file, steps, job, path),
-    ...(id === undefined ? unknownSteps(file, steps, data.outputs, ["outputs"]) : []),
+    ...(id === undefined ? unknownSteps(file, steps, file.yaml.data.outputs, ["outputs"]) : []),
   ]);
 
-  const inNeeds = all.flatMap(({ id, job, path }) => {
-    const needs = needsOf(job);
-    const before = jobsBefore(id.toLowerCase(), all);
-    return expressions(file, job, path).flatMap(({ text, line, path: at }) =>
-      reads(text, "needs").flatMap((read) => {
-        const isCondition = at.length === path.length + 1 && at.at(-1) === "if";
-        if ((isCondition ? before : needs).has(read.name)) return lacks(read) ? { line, ...missingOutput(read) } : [];
-        return {
-          line,
-          message: `This job does not have "${read.name}" in its "needs", so needs.${read.name} is always empty.`,
-          fix: outputs.has(read.name) ? `Add ${read.name} to "needs".` : "Use the id of a job of this workflow.",
-        };
-      }),
-    );
+// The jobs and outputs that a job reads in needs.* and are not there.
+function wrongNeeds(file, { id, job, path }, outputs) {
+  const needs = needsOf(job);
+  const before = jobsBefore(id.toLowerCase(), jobs(file));
+  return expressions(file, job, path).flatMap(({ text, line, path: at }) => {
+    const isCondition = at.length === path.length + 1 && at.at(-1) === "if";
+    const known = isCondition ? before : needs;
+    return reads(text, "needs").flatMap((read) => {
+      if (known.has(read.name)) return missingOutput(read, line, outputs);
+      return {
+        line,
+        message: `This job does not have "${read.name}" in its "needs", so needs.${read.name} is always empty.`,
+        fix: outputs.has(read.name) ? `Add ${read.name} to "needs".` : "Use the id of a job of this workflow.",
+      };
+    });
   });
+}
 
-  const shared = ["on", "workflow_call", "outputs"];
-  const inOutputs = expressions(file, data?.on?.workflow_call?.outputs, shared).flatMap(({ text, line }) =>
+// What a workflow that others call gives them from its jobs.
+function wrongSharedOutputs(file, outputs) {
+  const shared = file.yaml.data?.on?.workflow_call?.outputs;
+  return expressions(file, shared, ["on", "workflow_call", "outputs"]).flatMap(({ text, line }) =>
     reads(text, "jobs").flatMap((read) => {
-      if (outputs.has(read.name)) return lacks(read) ? { line, ...missingOutput(read) } : [];
+      if (outputs.has(read.name)) return missingOutput(read, line, outputs);
       return {
         line,
         message: `There is no job "${read.name}" in this workflow, so this output is always empty.`,
@@ -92,11 +99,18 @@ function check(file, fileAt) {
       };
     }),
   );
+}
 
-  const unique = new Map(
-    [...inSteps, ...inNeeds, ...inOutputs].map((found) => [`${found.line} ${found.message}`, found]),
-  );
-  return [...unique.values()].map((found) => ({ file: file.path, ...found }));
+function check(file, fileAt) {
+  const all = jobs(file);
+  const outputs = new Map(all.map(({ id, job }) => [id.toLowerCase(), outputsOf(job, fileAt)]));
+  const found = [
+    ...wrongSteps(file),
+    ...all.flatMap((owner) => wrongNeeds(file, owner, outputs)),
+    ...wrongSharedOutputs(file, outputs),
+  ];
+  const unique = new Map(found.map((each) => [`${each.line} ${each.message}`, each]));
+  return [...unique.values()].map((each) => ({ file: file.path, ...each }));
 }
 
 export default {

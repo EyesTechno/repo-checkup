@@ -1,5 +1,5 @@
-import { isPrivate, untrustedEnv } from "../src/workflow-untrusted-helpers.js";
-import { ACTIONS, stepLists, WORKFLOWS } from "../src/workflow.js";
+import { checkOpenSteps, untrustedEnv } from "../src/workflow-untrusted-helpers.js";
+import { ACTIONS, WORKFLOWS } from "../src/workflow.js";
 
 const WRITES = /^(?!\s*#).*>>\s*["']?\$(?:\{(?:env:)?|env:)?(GITHUB_ENV|GITHUB_PATH)\b.*$/gm;
 
@@ -34,10 +34,5 @@ export default {
   title: "Text written by strangers saved for the next steps",
   severity: "error",
   files: [...WORKFLOWS, ...ACTIONS],
-  run: ({ files }) =>
-    files
-      .filter((file) => !isPrivate(file))
-      .flatMap((file) =>
-        stepLists(file).flatMap((owner) => owner.steps.flatMap((item) => checkStep(file, owner, item))),
-      ),
+  run: ({ files }) => checkOpenSteps(files, checkStep),
 };
