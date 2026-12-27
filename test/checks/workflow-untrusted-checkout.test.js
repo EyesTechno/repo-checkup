@@ -95,6 +95,17 @@ test("an earlier step or job that looks at who sends the pull request", () => {
   assert.deepEqual(job("git diff --name-only"), [7]);
 });
 
+test("a job that is another workflow, which looks at who sends the pull request", () => {
+  const found = (run, uses = "./.github/workflows/gate.yml") =>
+    lines(check, {
+      [PATH]: `${workflow({ job: "    if: needs.gate.outputs.run" })}\n  gate:\n    uses: ${uses}`,
+      ".github/workflows/gate.yml": `on: workflow_call\njobs:\n  b:\n    steps:\n      - run: ${run}`,
+    });
+  assert.deepEqual(found("gh api repos/a/b/collaborators/$NAME/permission"), []);
+  assert.deepEqual(found("git diff --name-only"), [7]);
+  assert.deepEqual(found("gh api repos/a/b/collaborators/$NAME/permission", "a/b/.github/workflows/c.yml@v1"), [7]);
+});
+
 test("other events and other code", () => {
   assert.deepEqual(at({ on: "pull_request" }), []);
   assert.deepEqual(at({ inputs: "ref: main" }), []);

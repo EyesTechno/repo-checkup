@@ -26,16 +26,21 @@ const ASKS_WHO = [
 // In lower case, to look for something in all the parts of a step or a job.
 const texts = (value) => JSON.stringify(value ?? "").toLowerCase();
 
-function isGuarded(condition, steps, jobs) {
+// A job can also be another workflow of the repository, as in "uses: ./.github/workflows/gate.yml".
+const calledBy = (job, files) => files.find(({ path }) => `./${path}` === job?.uses)?.yaml.data;
+
+// If a condition can leave out strangers. It can name one of the steps or the jobs.
+function isGuarded(condition, { steps, jobs, files }) {
   const text = normalize(String(condition ?? ""));
   if (GUARD.test(text)) return true;
   return [...text.matchAll(DECIDER)].some(([, kind, id]) => {
     const isIt = (name) => String(name).toLowerCase() === id;
     const step = steps.find((each) => isIt(each.step.id))?.step;
     const job = Object.entries(jobs).find(([name]) => isIt(name))?.[1];
+    const deciders = kind === "steps" ? [step] : [job, calledBy(job, files)];
     // Most decide other things, such as which files changed.
-    const decider = texts(kind === "steps" ? step : job);
-    return ASKS_WHO.some((part) => part.test(decider));
+    const read = texts(deciders);
+    return ASKS_WHO.some((part) => part.test(read));
   });
 }
 
@@ -73,16 +78,17 @@ function refuses(step, ref) {
   return major >= 7 || (major >= 2 && (minor === undefined || minor >= REFUSES[major]));
 }
 
-function checkJob(file, { job, steps }, all) {
-  const needed = [job.needs ?? []].flat().map((id) => all[id]);
-  if (job.environment || [job, ...needed].some((item) => isGuarded(item?.if, steps, all))) return [];
+function checkJob(file, { job, steps }, files) {
+  const all = { steps, jobs: file.yaml.data.jobs ?? {}, files };
+  const needed = [job.needs ?? []].flat().map((id) => all.jobs[id]);
+  if (job.environment || [job, ...needed].some((item) => isGuarded(item?.if, all))) return [];
 
   return steps.flatMap(({ step, path }, i) => {
     const uses = parseUses(step.uses);
     if (uses?.name !== "actions/checkout" || !isObject(step.with)) return [];
     const { ref = "", repository = "" } = step.with;
     if (!REF.test(normalize(String(ref))) && !REPOSITORY.test(normalize(String(repository)))) return [];
-    if (/event_name/.test(ref) || isGuarded(step.if, steps, all)) return [];
+    if (/event_name/.test(ref) || isGuarded(step.if, all)) return [];
 
     const at = { file: file.path, line: file.yaml.line([...path, "uses"]) };
     if (refuses(step, uses.ref)) {
@@ -109,7 +115,7 @@ function checkJob(file, { job, steps }, all) {
 function check(file, files) {
   const events = triggers(file).filter((event) => TRUSTED.includes(event));
   if (!events.length || (!events.includes(TRUSTED[0]) && !followsPullRequests(file, files))) return [];
-  return stepLists(file).flatMap((owner) => checkJob(file, owner, file.yaml.data.jobs ?? {}));
+  return stepLists(file).flatMap((owner) => checkJob(file, owner, files));
 }
 
 export default {
