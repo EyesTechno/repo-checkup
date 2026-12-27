@@ -24,7 +24,8 @@ test("the fix takes the closest folder that has the path", () => {
   const fix = (target) => findings(check, { ...all, "ui/src/README.md": `[a](${target})` })[0].fix;
   assert.match(fix("examples/a.js"), /^Write it as "\.\.\/examples\/a\.js"/);
   assert.match(fix("ui/examples/a.js"), /^Write it as "\.\.\/examples\/a\.js"/);
-  assert.match(fix("./examples/a.js"), /^Correct the path/);
+  assert.match(fix("./examples/a.js"), /^Write it as "\.\.\/examples\/a\.js"/);
+  assert.match(fix("./src/a.js"), /^Correct the path/);
 });
 
 test("the main READMEs have their own check", () => {

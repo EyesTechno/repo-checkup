@@ -1,7 +1,7 @@
 // Helpers for checks about the links of Markdown files.
 import { posix } from "node:path";
 import { links } from "./markdown.js";
-import { missingFolder, nameOf } from "./path-helpers.js";
+import { folderOf, missingFolder, nameOf, resolveFrom } from "./path-helpers.js";
 
 // The READMEs that GitHub shows on the page of a repository.
 export const READMES = ["{,.github/,docs/}{README,Readme,readme}.md"];
@@ -42,15 +42,28 @@ export function localLinks(file) {
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
 
+// The path of a link as it is written, without the section and the "/" at its end.
+const writtenPath = (target) => decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
+
 // The path that a link has from a folder above the page, or undefined. People often write it from
 // the top of the repository or of a package, so the closest folder is the best guess.
 export function pathFromAbove(file, { target, path }, has) {
-  const written = decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
+  const written = writtenPath(target);
   // With ./ or ../ it clearly starts in the folder of the page.
   if (/^\.{0,2}\//.test(written)) return undefined;
   const parts = file.path.split("/").slice(0, -1);
   const folders = parts.map((_, i) => parts.slice(0, parts.length - 1 - i));
   return folders.map((folder) => [...folder, written].join("/")).find((full) => full !== path && has(full));
+}
+
+// The path that a link has from the folder above the one of the page, or undefined. It exists for all the
+// links of a page that somebody moved one folder down, and of pages that a script joins in that folder.
+function pathFromNextFolder(file, { target }, has) {
+  const folder = folderOf(file.path);
+  const written = writtenPath(target);
+  if (!folder || written.startsWith("/")) return undefined;
+  const full = resolveFrom(folderOf(folder), written);
+  return full && has(full) ? full : undefined;
 }
 
 // Many folders have one, so the same name does not mean that it is the same file.
@@ -71,6 +84,8 @@ function advice(file, { target, path }, { has, ignores, paths }) {
   if (similar) return `Write it as "${from(similar)}": GitHub tells capital letters apart.`;
   const above = pathFromAbove(file, { target, path }, has);
   if (above) return `Write it as "${from(above)}": the path starts in the folder of this file.`;
+  const next = pathFromNextFolder(file, { target }, has);
+  if (next) return `Write it as "${from(next)}": the link is written for the folder above this one.`;
   // Often a file with passwords, such as .env, that must not be added.
   if (ignores(path)) return "A .gitignore excludes the file, so only you have it: write its name without a link.";
   const moved = movedTo(path, paths);
@@ -100,6 +115,8 @@ export function brokenLinks(file, context, counts = () => true) {
       line: link.line,
       message: problem + aboutOthers(group, missing),
       fix: advice(file, link, context),
+      // All the links of a folder that are written for the one above are corrected together.
+      cause: pathFromNextFolder(file, link, context.has) && ["folder above", folderOf(file.path)],
     };
   });
 }
