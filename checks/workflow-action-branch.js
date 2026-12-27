@@ -22,21 +22,15 @@ function run(context) {
   // Actions of the same owner are fine, so it has to be known.
   if (!own.size) return [];
 
-  const found = Map.groupBy(
-    context.files.flatMap((file) => branches(file, own)),
-    ({ uses }) => `${uses.name}@${uses.ref}`,
-  );
-  return [...found.values()].map(([{ file, line, uses }, ...others]) => {
-    const more = others.length
-      ? ` It is also in ${others.length} more place${others.length > 1 ? "s" : ""}.`
-      : "";
-    return {
+  return context.files
+    .flatMap((file) => branches(file, own))
+    .map(({ file, line, uses }) => ({
       file: file.path,
       line,
-      message: `${uses.name} follows the branch "${uses.ref}", so any change that its owner makes runs here right away.${more}`,
+      message: `${uses.name} follows the branch "${uses.ref}", so any change that its owner makes runs here right away.`,
       fix: "Use a version, or the full id of a commit with the version in a comment.",
-    };
-  });
+      cause: `${uses.name}@${uses.ref}`,
+    }));
 }
 
 export default {

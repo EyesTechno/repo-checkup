@@ -19,6 +19,16 @@ test("scripts that run a file that is not there", () => {
   assert.equal(script("NODE_ENV=test node a.js; node b.js", { "a.js": "" }).length, 1);
 });
 
+test("scripts of a folder that is not there are one finding", () => {
+  const scripts = { a: "node dev/a.js", b: "node dev/b.js", c: "node c.js" };
+  const all = found({ scripts });
+  assert.deepEqual(
+    all.map(({ line }) => line),
+    [3, 5],
+  );
+  assert.match(all[0].message, /"dev\/a\.js".* The same happens in line 4\.$/);
+});
+
 test("files that exist, in the folder of the package", () => {
   assert.deepEqual(script("node scripts/build.js", { "scripts/build.js": "" }), []);
   const nested = { "app/package.json": '{ "bin": "cli", "scripts": { "a": "node ../a.js" } }' };

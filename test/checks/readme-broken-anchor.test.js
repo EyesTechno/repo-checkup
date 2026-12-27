@@ -53,6 +53,16 @@ test("the names GitHub gives", () => {
   for (const [title, name] of Object.entries(titles)) assert.deepEqual(of(title, `#${name}`), [], name);
 });
 
+test("an old table of contents is one finding, but a name that is known has its own", () => {
+  const found = findings(check, { "README.md": "[a](#a)\n[b](#b)\n[c](#c)\n[d](#set-up)\n\n## Setup\n" });
+  assert.deepEqual(
+    found.map(({ line }) => line),
+    [1, 4],
+  );
+  assert.match(found[0].message, /The same happens in line 2 and line 3\.$/);
+  assert.equal(found[1].fix, 'Write it as "#setup".');
+});
+
 test("places that are not sections", () => {
   assert.deepEqual(
     of("# A", "#", "#top", "#readme", "#user-content-a", "https://example.com/#no", "a.js#L3"),
@@ -69,7 +79,7 @@ test("the table of all-contributors", () => {
     "[no](#no)",
   ];
   assert.deepEqual(lines(check, { "README.md": readme.join("\n") }), [4]);
-  assert.deepEqual(lines(check, { "README.md": readme.toSpliced(2, 1).join("\n") }), [2, 3]);
+  assert.deepEqual(lines(check, { "README.md": readme.toSpliced(2, 1).join("\n") }), [2]);
 });
 
 test("a file made to be slow", { timeout: 20_000 }, () => {

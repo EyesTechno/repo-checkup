@@ -1,3 +1,4 @@
+import { joinCauses } from "./cause-helpers.js";
 import { matcher } from "./glob.js";
 import { ignoreComments, ignoredBy } from "./ignore.js";
 import { hideSecrets } from "./secret-helpers.js";
@@ -43,7 +44,7 @@ export function runChecks(checks, context, options = {}) {
     }
     // With a YAML alias, a check finds the same line once for each place that uses it.
     const seen = new Set();
-    for (const { file, line, message, fix, severity: own } of found) {
+    for (const { file, line, message, fix, severity: own, cause } of found) {
       if (skipped(file)) continue;
       const comment = ignoredBy(context.file(file)?.lines ?? [], line, check.id);
       if (comment) {
@@ -55,7 +56,7 @@ export function runChecks(checks, context, options = {}) {
       if (seen.has(key)) continue;
       seen.add(key);
       const level = severity[check.id] ?? own ?? check.severity;
-      findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix });
+      findings.push({ check: check.id, severity: level, file, line: line ?? null, message, fix, cause });
     }
   }
 
@@ -64,7 +65,7 @@ export function runChecks(checks, context, options = {}) {
     (a, b) => compare(a.file, b.file) || (a.line ?? 0) - (b.line ?? 0) || compare(a.check, b.check),
   );
   // The only place where findings come out, for every format.
-  const shown = findings.map((finding) => ({
+  const shown = joinCauses(findings).map((finding) => ({
     ...finding,
     file: hideSecrets(finding.file),
     message: hideSecrets(finding.message),

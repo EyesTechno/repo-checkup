@@ -35,8 +35,8 @@ test("one finding for each action", () => {
     found.map(({ line }) => line),
     [5, 7],
   );
-  assert.match(found[0].message, /1 more place\./);
-  assert.doesNotMatch(found[1].message, /more place/);
+  assert.match(found[0].message, /The same happens in line 6\.$/);
+  assert.doesNotMatch(found[1].message, /The same happens/);
 });
 
 test("reusable workflows", () => {

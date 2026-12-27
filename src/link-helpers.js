@@ -1,6 +1,7 @@
 // Helpers for checks about the links of Markdown files.
 import { posix } from "node:path";
 import { links } from "./markdown.js";
+import { missingFolder } from "./path-helpers.js";
 
 // The READMEs that GitHub shows on the page of a repository.
 export const READMES = ["{,.github/,docs/}{README,Readme,readme}.md"];
@@ -58,31 +59,27 @@ function advice(file, { target, path }, { has, ignores, paths }) {
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
 }
 
-// The first folder of a path that is not there, or undefined if only the file is missing.
-function missingFolder(path, has) {
-  const parts = path.split("/");
-  const folders = parts.slice(1).map((_, i) => parts.slice(0, i + 1).join("/"));
-  return folders.find((folder) => !has(folder));
+// The end of the message when several links lead to a path that is not there.
+function aboutOthers(group, missing) {
+  const others = group.length - 1;
+  if (!others) return "";
+  const links = others === 1 ? "1 more link leads" : `${others} more links lead`;
+  const isFolder = group.some(({ path }) => path !== missing);
+  return isFolder ? ` The folder "${missing}" is not there, and ${links} to it.` : ` ${links} to it.`;
 }
 
-// The end of the message when several links lead to a folder that is not there.
-function aboutOthers(others, folder) {
-  if (!others.length) return "";
-  const links = others.length === 1 ? "1 more link leads" : `${others.length} more links lead`;
-  return ` The folder "${folder}" is not there, and ${links} to it.`;
-}
-
-// The findings for links to files that are not there, with one for each missing folder.
+// The findings for links to files that are not there, with one for each missing file or folder.
 // "counts" can leave some links out.
 export function brokenLinks(file, context, counts = () => true) {
   const broken = localLinks(file).filter((link) => !context.has(link.path) && counts(link));
-  const groups = Map.groupBy(broken, (link) => missingFolder(link.path, context.has) ?? link);
-  return [...groups].map(([folder, [link, ...others]]) => {
+  const groups = Map.groupBy(broken, ({ path }) => missingFolder(path, context.has) ?? path);
+  return [...groups].map(([missing, group]) => {
+    const [link] = group;
     const problem = `The link to "${link.target}" leads to a file that is not in the repository.`;
     return {
       file: file.path,
       line: link.line,
-      message: problem + aboutOthers(others, folder),
+      message: problem + aboutOthers(group, missing),
       fix: advice(file, link, context),
     };
   });

@@ -20,6 +20,17 @@ test("only write-all is a warning, because the default of a repository is not kn
   assert.deepEqual(level("on: push\npermissions: write-all\njobs:\n  a:\n    runs-on: x\n"), ["warning"]);
 });
 
+test("many workflows without permissions are one finding, but each write-all has its own", () => {
+  const names = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const all = (text) => Object.fromEntries(names.map((name) => [`.github/workflows/${name}.yml`, text]));
+  const text = "on: push\njobs:\n  a:\n    runs-on: x\n";
+  const [first, ...others] = findings(check, all(text));
+  assert.deepEqual(others, []);
+  assert.equal(first.file, ".github/workflows/a.yml");
+  assert.match(first.message, /The same happens in \.github\/workflows\/b\.yml:3, .* and 2 more places\.$/);
+  assert.equal(findings(check, all(`permissions: write-all\n${text}`)).length, names.length);
+});
+
 test("write-all", () => {
   assert.deepEqual(at("on: push\npermissions: write-all\njobs:\n  a:\n    runs-on: x\n"), [2]);
   assert.deepEqual(at("on: push\npermissions: {}\njobs:\n  a:\n    permissions: write-all\n"), [5]);

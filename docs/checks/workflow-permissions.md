@@ -7,6 +7,8 @@ Severity: note, or warning for `write-all`.
 - Jobs with no `permissions`, neither their own nor at the top of the workflow.
 - `permissions: write-all`.
 
+All the workflows without `permissions` are one finding, because the change is the same.
+
 Workflows that only run with `workflow_call` are left out, because they get the permissions of the one that calls them.
 
 ## Why it matters
