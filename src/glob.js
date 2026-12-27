@@ -46,25 +46,48 @@ function steps(parts) {
   const all = [];
   const groups = [];
   for (const part of parts) {
-    if (part === FOLDERS) {
-      all.push([all.length + 1, all.length + 3], PATH, "/");
-    } else if (part === OPEN) {
-      groups.push({ options: [all.length + 1], ends: [] });
-      all.push(groups.at(-1).options);
-    } else if (part === OR) {
-      const { options, ends } = groups.at(-1);
-      ends.push([]);
-      all.push(ends.at(-1));
-      options.push(all.length);
-    } else if (part === CLOSE) {
-      for (const end of groups.pop().ends) end.push(all.length);
-    } else if (typeof part === "string") {
-      for (let i = 0; i < part.length; i++) all.push(part[i]);
+    if (typeof part === "string") {
+      for (const char of part.split("")) all.push(char);
+    } else if (JUMPS.has(part)) {
+      JUMPS.get(part)(all, groups);
     } else {
       all.push(part);
     }
   }
   return all;
+}
+
+// The marks that need a list of positions. A group is an open brace: where each of its
+// options starts, and the steps at the end of an option, which jump to after the group.
+const JUMPS = new Map([
+  [FOLDERS, addFolders],
+  [OPEN, openGroup],
+  [OR, startOption],
+  [CLOSE, closeGroup],
+]);
+
+function addFolders(all) {
+  const inside = all.length + 1;
+  const after = all.length + 3;
+  all.push([inside, after], PATH, "/");
+}
+
+function openGroup(all, groups) {
+  const options = [all.length + 1];
+  groups.push({ options, ends: [] });
+  all.push(options);
+}
+
+function startOption(all, groups) {
+  const { options, ends } = groups.at(-1);
+  const end = [];
+  ends.push(end);
+  all.push(end);
+  options.push(all.length);
+}
+
+function closeGroup(all, groups) {
+  for (const end of groups.pop().ends) end.push(all.length);
 }
 
 // Reads the path once and keeps every step it can be at, so the time only depends
@@ -108,34 +131,28 @@ function walker(all) {
   };
 }
 
+// The pieces of a pattern: "**/", even repeated, some asterisks, or one character.
+const PIECES = /(?:\*\*\/)+|\*+|[^]/g;
+const MARKS = { "*": NAME, "?": ONE, "{": OPEN };
+const MARKS_IN_BRACES = { ...MARKS, ",": OR, "}": CLOSE };
+
+function partOf(piece, inBraces) {
+  if (piece.startsWith("**")) return piece.endsWith("/") ? FOLDERS : PATH;
+  const marks = inBraces ? MARKS_IN_BRACES : MARKS;
+  return marks[piece] ?? piece;
+}
+
 // Supports *, ?, ** and {a,b}. Paths always use forward slashes.
 function parse(glob) {
   const parts = [];
   let braces = 0;
-  for (let i = 0; i < glob.length; i++) {
-    const char = glob[i];
-    if (glob.startsWith("**/", i)) {
-      parts.push(FOLDERS);
-      i += 2;
-      while (glob.startsWith("**/", i + 1)) i += 3;
-    } else if (char === "*") {
-      const deep = glob[i + 1] === "*";
-      while (glob[i + 1] === "*") i++;
-      parts.push(deep ? PATH : NAME);
-    } else if (char === "?") {
-      parts.push(ONE);
-    } else if (char === "{") {
-      parts.push(OPEN);
-      braces++;
-    } else if (char === "}" && braces) {
-      parts.push(CLOSE);
-      braces--;
-    } else if (char === "," && braces) {
-      parts.push(OR);
-    } else {
-      parts.push(char);
-    }
+  for (const [piece] of glob.matchAll(PIECES)) {
+    const part = partOf(piece, braces > 0);
+    if (part === OPEN) braces++;
+    if (part === CLOSE) braces--;
+    parts.push(part);
   }
+  // Braces that nobody closes end with the pattern.
   return [...parts, ...Array(braces).fill(CLOSE)];
 }
 
