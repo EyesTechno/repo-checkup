@@ -51,3 +51,11 @@ test("pages of a website, whose program says which links are broken", () => {
   const paths = findings(check, files).map(({ file }) => file);
   assert.deepEqual(paths, ["SETUP.md"], "the files at the top are read on GitHub");
 });
+
+test("a page where no link works is for another folder", () => {
+  const found = (text) => findings(check, { ...others, "src/index.md": text }).length;
+  assert.equal(found("[a](a.md) [b](b.md) [c](d.md)"), 0);
+  assert.equal(found("[a](a.md) [b](b.md)"), 2, "with a few it can be by chance");
+  assert.equal(found("[a](a.md) [b](b.md) [c](a.js)"), 2);
+  assert.equal(found("[a](docs/guide.md) [b](b.md) [c](c.md)"), 3, "written from the top");
+});

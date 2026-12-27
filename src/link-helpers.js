@@ -44,7 +44,7 @@ const EMAIL = /^[^\s@/]+@[^\s@/]+\.[a-z]+$/i;
 
 // The path that a link has from a folder above the page, or undefined. People often write it from
 // the top of the repository or of a package, so the closest folder is the best guess.
-function pathFromAbove(file, { target, path }, has) {
+export function pathFromAbove(file, { target, path }, has) {
   const written = decode(target.replace(/[?#].*$/s, "")).replace(/\/$/, "");
   // With ./ or ../ it clearly starts in the folder of the page.
   if (/^\.{0,2}\//.test(written)) return undefined;
