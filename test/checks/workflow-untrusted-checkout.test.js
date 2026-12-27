@@ -72,6 +72,14 @@ test("jobs that somebody has to allow", () => {
   assert.deepEqual(at({ job: "    if: github.event.action != 'closed'" }), [7]);
 });
 
+test("an earlier step that can leave out forks", () => {
+  const found = (condition) =>
+    lines(check, { [PATH]: workflow({}).replace(`- uses: ${SHA}`, `- if: ${condition}\n        uses: ${SHA}`) });
+  assert.deepEqual(found("steps.gate.outputs.run == 'true'"), []);
+  assert.deepEqual(found("needs.gate.outputs.run == 'true'"), []);
+  assert.deepEqual(found("steps.cache.outputs.cache-hit != 'true'"), [8]);
+});
+
 test("other events and other code", () => {
   assert.deepEqual(at({ on: "pull_request" }), []);
   assert.deepEqual(at({ inputs: "ref: main" }), []);

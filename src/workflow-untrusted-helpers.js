@@ -1,4 +1,4 @@
-import { isStepForBots } from "./workflow-bot-helpers.js";
+import { isStepWithoutStrangers } from "./workflow-stranger-helpers.js";
 import { isObject, triggers } from "./workflow.js";
 
 // Values that anyone who opens an issue or a pull request can choose.
@@ -63,7 +63,7 @@ export function untrustedValue(expression, file, owner, item) {
   const found = (text.match(new RegExp(REFERENCE, "g")) ?? []).filter(
     (value) => UNTRUSTED.includes(value) && (value !== "github.head_ref" || hasHeadRef(file)),
   );
-  return found.find((value) => !(FROM_AUTHOR.test(value) && isStepForBots(file, owner, item)));
+  return found.find((value) => !(FROM_AUTHOR.test(value) && isStepWithoutStrangers(file, owner, item)));
 }
 
 // If only people with access can start a workflow, there is no text from strangers.

@@ -10,6 +10,8 @@ Workflows that only start by hand or on a schedule are left out, because no stra
 
 What the author of a pull request writes is left out when the step, its job or a job that it needs only runs for a bot, as with `if: github.event.pull_request.user.login == 'dependabot[bot]'`. Do not use `github.actor` for this: see [workflow-bot-actor](workflow-bot-actor.md).
 
+It is also left out when that condition needs `github.event.pull_request.head.repo.full_name == github.repository`, because a fork never passes it.
+
 It does not follow a value through step outputs or inputs. [workflow-indirect-injection](workflow-indirect-injection.md) follows it through `env`.
 
 ## Why it matters
