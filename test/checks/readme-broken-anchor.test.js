@@ -63,6 +63,12 @@ test("an old table of contents is one finding, but a name that is known has its 
   assert.equal(found[1].fix, 'Write it as "#setup".');
 });
 
+test("the message has each line once", () => {
+  const message = (text) => findings(check, { "README.md": text })[0].message;
+  assert.match(message("[a](#a) [b](#b)\n[c](#c) [d](#d)"), /The same happens in line 2\.$/);
+  assert.match(message("[a](#a) [b](#b)"), /with that name\.$/);
+});
+
 test("places that are not sections", () => {
   assert.deepEqual(
     of("# A", "#", "#top", "#readme", "#user-content-a", "https://example.com/#no", "a.js#L3"),
