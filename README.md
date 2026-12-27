@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: EyesTechno/repo-checkup@v0.5.1
+      - uses: EyesTechno/repo-checkup@v1.0.0
         with:
           fail-on: warning
 ```
@@ -62,7 +62,7 @@ With [pre-commit](https://pre-commit.com), in `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/EyesTechno/repo-checkup
-    rev: v0.5.1
+    rev: v1.0.0
     hooks:
       - id: repo-checkup
         args: [--fail-on, warning]
@@ -125,9 +125,9 @@ Measured in December 2026 on public repositories chosen at random, and not used 
 | The same 150, after correcting the causes | 275 | 162 | 149 | 4 | 9 |
 | 50 other repositories, after correcting the causes | 3,387 | 119 | 78 | 11 | 30 |
 
-The last row is the one to trust, because the corrections were made with the first 150. There, about one in ten findings was wrong and one in four was useless. Errors did worse: of the 20 read, 9 were wrong, 6 of them the same mistake in one repository. Of the 3,387 findings, 3,242 were in one folder of one repository.
+The last row is better than the second, because the corrections were made with the first 150. There, about one in ten findings was wrong and one in four was useless. Errors did worse: of the 20 read, 9 were wrong, 6 of them the same mistake in one repository. Of the 3,387 findings, 3,242 were in one folder of one repository.
 
-The causes that could be corrected were corrected later, and those 50 repositories now have 120 findings. These were not read again, so there is no new percentage. Still wrong are, for example, private keys in an example of an API, live Stripe keys invented for a test, which look like real ones, and links in pages for a website that is not recognized.
+The causes that could be corrected were corrected later, and those 50 repositories now have 120 findings. These were not read again, so there is no new percentage. Later it was run on another 32 repositories that nobody had looked at: it had 33 findings, all of them read, and none was wrong. Still wrong are, for example, private keys in an example of an API, live Stripe keys invented for a test, which look like real ones, and links in pages for a website that is not recognized.
 
 How it was done:
 
