@@ -115,6 +115,27 @@ For a single line, add a comment to it, or alone on the line above:
 
 When a comment no longer hides anything, `unused-ignore` says so.
 
+## How often it is wrong
+
+Measured in December 2026 on public repositories chosen at random, and not used to write the checks:
+
+| | Findings | Read | Right | Wrong | Right, but useless |
+| --- | --- | --- | --- | --- | --- |
+| 150 repositories, before | 1,190 | 220 | 105 | 28 | 87 |
+| The same 150, after correcting the causes | 275 | 162 | 149 | 4 | 9 |
+| 50 other repositories, after correcting the causes | 3,387 | 119 | 78 | 11 | 30 |
+
+The last row is the one to trust, because the corrections were made with the first 150. There, about one in ten findings was wrong and one in four was useless. Errors did worse: of the 20 read, 9 were wrong, 6 of them the same mistake in one repository. Of the 3,387 findings, 3,242 were in one folder of one repository.
+
+The causes that could be corrected were corrected later, and those 50 repositories now have 120 findings. These were not read again, so there is no new percentage. Still wrong are, for example, private keys in an example of an API and links in pages for a website that is not recognized.
+
+How it was done:
+
+- The rule was written first: random dates and pages of the search of GitHub, in five groups from 5 to more than 20,000 stars, half of them with changes since 2025. The 150 are in 27 languages.
+- For each check, all the findings were read, or 15 at random if there were more. So the numbers are of what was read, not of everything found.
+- Each one was compared with the files and the documentation of GitHub, npm or the tool. "Useless" is true, but nobody would act on it: the same cause again, a generated page or an old plan.
+- Half of the repositories take less than half a second. The slowest of the 150 took 8 seconds, and the one with the 3,242 findings takes 17.
+
 ## What it does not do
 
 - It never runs code from the repository, follows links out of it, uses the network or shows the value of a secret. `npx` and the action do use the network, to install it.
