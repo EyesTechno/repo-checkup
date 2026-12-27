@@ -27,7 +27,9 @@ function run(context) {
     .map(({ file, line, uses }) => ({
       file: file.path,
       line,
-      message: `${uses.name} follows the branch "${uses.ref}", so any change that its owner makes runs here right away.`,
+      message:
+        `${uses.name} follows the branch "${uses.ref}", ` +
+        "so any change that its owner makes runs here right away.",
       fix: "Use a version, or the full id of a commit with the version in a comment.",
       cause: `${uses.name}@${uses.ref}`,
     }));

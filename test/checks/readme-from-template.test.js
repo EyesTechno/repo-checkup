@@ -9,9 +9,11 @@ test("the text of a generator", () => {
   const starts = {
     Vite: "# React + TypeScript + Vite\n\nThis template provides a minimal setup to get React working\n",
     "Create React App":
-      "# Getting Started with Create React App\n\nThis project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).\n",
+      "# Getting Started with Create React App\n\nThis project was bootstrapped with " +
+      "[Create React App](https://github.com/facebook/create-react-app).\n",
     "create-next-app":
-      "This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs).\n",
+      "This is a [Next.js](https://nextjs.org) project bootstrapped with " +
+      "[`create-next-app`](https://nextjs.org/docs).\n",
     Astro: "# Astro Starter Kit: Minimal\r\n\r\n```sh\r\nnpm create astro@latest\r\n```\r\n",
     Svelte:
       "# sv\n\nEverything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).\n",

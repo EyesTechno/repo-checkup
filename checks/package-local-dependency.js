@@ -36,7 +36,9 @@ function lockfile(file) {
     file: file.path,
     line: lines[0],
     message: `${amount} of the lockfile would be downloaded from the computer of whoever installs it, where it is not.`,
-    fix: 'Set the registry back with "npm config set registry https://registry.npmjs.org/", delete the lockfile and install again.',
+    fix:
+      'Set the registry back with "npm config set registry https://registry.npmjs.org/", ' +
+      "delete the lockfile and install again.",
   };
 }
 

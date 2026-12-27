@@ -15,8 +15,11 @@ const SHELL = [
 ];
 const RUN = /(?:^|&&|;)\s*(?:[$>]\s+)?(p?npm) run(?:-script)?\s+([\w:.-]+)(?=$|[\s;&|])(.*)/;
 // The command is for another folder, or for several packages.
-const ELSEWHERE =
-  /(?:^|\s)(?:cd|pushd|npx|create|init|degit)\s|\s(?:--prefix|-C|-w|--workspaces?|-ws|--filter|-F|--dir|-r|--recursive)\b/;
+const ELSEWHERE = [
+  /(?:^|\s)(?:cd|pushd|npx|create|init|degit)\s/,
+  /\s(?:--prefix|-C|-w|--workspaces?|-ws|--filter|-F|--dir|-r|--recursive)\b/,
+];
+const isElsewhere = (text) => ELSEWHERE.some((part) => part.test(text));
 // Sections about working on the project itself, and not about using it.
 const OWN = /develop|contribut|build|test|hack|local|source|script|release|lint/i;
 
@@ -31,9 +34,7 @@ function check(file, scripts, isApp) {
     .filter(({ text }) => /^#{1,6}\s/.test(text));
 
   return codeBlocks(file.text)
-    .filter(
-      ({ language, lines }) => SHELL.includes(language) && !lines.some(({ text }) => ELSEWHERE.test(text)),
-    )
+    .filter(({ language, lines }) => SHELL.includes(language) && !lines.some(({ text }) => isElsewhere(text)))
     .flatMap(({ lines }) => lines)
     .flatMap(({ text, line }) => {
       const [, tool, name, rest] = RUN.exec(text) ?? [];

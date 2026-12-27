@@ -46,7 +46,14 @@ test("other files and other variables", () => {
 
 test("the message changes with the file", () => {
   const step = (line) =>
-    `on: issues\njobs:\n  a:\n    steps:\n      - env: { T: "\${{ github.event.issue.body }}" }\n        run: ${line}\n`;
+    [
+      "on: issues",
+      "jobs:",
+      "  a:",
+      "    steps:",
+      '      - env: { T: "${{ github.event.issue.body }}" }',
+      `        run: ${line}`,
+    ].join("\n");
   const message = (line) => findings(check, { [PATH]: step(line) })[0].message;
   assert.match(message("echo A=$T >> $GITHUB_ENV"), /any variable/);
   assert.match(message("echo $T >> $GITHUB_PATH"), /programs/);

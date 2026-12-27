@@ -16,6 +16,8 @@ export default {
         file: file.path,
         line: 1,
         message: "This script is stored with Windows line ends, so it does not run on Linux or macOS.",
-        fix: 'Add a line such as "*.sh text eol=lf" to .gitattributes for this file, and run "git add --renormalize .".',
+        fix:
+          'Add a line such as "*.sh text eol=lf" to .gitattributes for this file, ' +
+          'and run "git add --renormalize .".',
       })),
 };

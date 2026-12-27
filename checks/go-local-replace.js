@@ -42,7 +42,9 @@ function check({ path, lines }, context) {
     file: path,
     line: wrong[0].line,
     message: `${what} not in the repository, so the project does not build for anybody else.`,
-    fix: 'Remove the line and ask for a published version. To work with both at once, use a "go.work" file that is not in git.',
+    fix:
+      "Remove the line and ask for a published version. " +
+      'To work with both at once, use a "go.work" file that is not in git.',
   };
 }
 

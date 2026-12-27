@@ -1,5 +1,5 @@
 import { satisfies, textEntries } from "../src/package-helpers.js";
-import { folderOf, isTest } from "../src/path-helpers.js";
+import { folderOf, isTest, nameOf } from "../src/path-helpers.js";
 import { isObject } from "../src/workflow.js";
 
 // If a package is in several, npm uses the range of the last one here.
@@ -58,11 +58,12 @@ function check(lock, { file }) {
         .filter(({ text }) => text);
       if (!wrong.length) return [];
       const more = wrong.length > 1 ? `, and ${wrong.length - 1} more do not match` : "";
+      const install = folder ? `"npm install" in "${folder}"` : '"npm install"';
       return {
         file: manifest.path,
         line: manifest.json.line(wrong[0].path),
         message: `${wrong[0].text}${more}. "npm ci" stops with an error.`,
-        fix: `Run "npm install" ${folder ? `in "${folder}" ` : ""}and add the new ${lock.path.split("/").at(-1)} to git.`,
+        fix: `Run ${install} and add the new ${nameOf(lock.path)} to git.`,
       };
     });
 }

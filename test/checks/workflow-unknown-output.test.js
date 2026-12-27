@@ -25,7 +25,13 @@ test("steps that are not there", () => {
 test("steps of other jobs do not count, and parallel ones do", () => {
   const other = ["  a:", "    steps:", "      - id: x", "  b:", "    steps:", "      - run: ${{ steps.x.outputs.y }}"];
   assert.deepEqual(at(...other), [8]);
-  const parallel = ["  a:", "    steps:", "      - parallel:", "          - id: x", "      - run: ${{ steps.x.outcome }}"];
+  const parallel = [
+    "  a:",
+    "    steps:",
+    "      - parallel:",
+    "          - id: x",
+    "      - run: ${{ steps.x.outcome }}",
+  ];
   assert.deepEqual(at(...parallel), []);
 });
 

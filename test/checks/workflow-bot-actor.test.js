@@ -11,8 +11,14 @@ const at = (condition, on = "pull_request_target") =>
 test("conditions that trust the last actor", () => {
   assert.deepEqual(at("github.actor == 'dependabot[bot]'"), [4]);
   assert.deepEqual(at("${{ github.triggering_actor == 'renovate[bot]' }}"), [4]);
-  const step =
-    "on: pull_request_target\njobs:\n  a:\n    steps:\n      - if: github.actor == 'dependabot[bot]'\n        run: date\n";
+  const step = [
+    "on: pull_request_target",
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - if: github.actor == 'dependabot[bot]'",
+    "        run: date",
+  ].join("\n");
   const [finding] = findings(check, { ".github/workflows/a.yml": step });
   assert.equal(finding.line, 5);
   assert.match(finding.fix, /user\.login == 'dependabot\[bot\]'/);

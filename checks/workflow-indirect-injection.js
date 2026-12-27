@@ -16,7 +16,9 @@ function checkStep(file, owner, item) {
     return {
       file: file.path,
       line,
-      message: `Anyone can choose the text of ${found.value}, and \${{ env.${found.name} }} puts it in the script, so they can run commands.`,
+      message:
+        `Anyone can choose the text of ${found.value}, ` +
+        `and \${{ env.${found.name} }} puts it in the script, so they can run commands.`,
       fix: `Read the variable in the script itself, such as "$${found.name}" with quotes.`,
     };
   });

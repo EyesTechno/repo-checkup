@@ -23,7 +23,8 @@ function checkStep(file, owner, item) {
       message:
         target === "GITHUB_PATH"
           ? `Anyone can choose the text of ${value}, and here it says where the next steps find their programs.`
-          : `Anyone can choose the text of ${value}. With a second line, it sets any variable for the next steps, and so runs commands.`,
+          : `Anyone can choose the text of ${value}. ` +
+            "With a second line, it sets any variable for the next steps, and so runs commands.",
       fix: `Do not write $${name} to ${target}. Give it to each step that needs it with "env".`,
     };
   });

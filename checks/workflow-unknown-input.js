@@ -31,7 +31,9 @@ function describe(name, { data, names, hasDefault, inTitle }) {
   if (secrets.some((secret) => secret.toLowerCase() === name.toLowerCase())) {
     return {
       message,
-      fix: `It is a secret, so read it with secrets.${name}. An "if" cannot read secrets: put it in the "env" of the job, and read env there.`,
+      fix:
+        `It is a secret, so read it with secrets.${name}. ` +
+        'An "if" cannot read secrets: put it in the "env" of the job, and read env there.',
     };
   }
   return {

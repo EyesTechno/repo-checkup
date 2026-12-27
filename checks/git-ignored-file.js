@@ -22,7 +22,9 @@ function describe(group, rule) {
     file: rule?.file ?? first,
     line: rule?.line,
     message: `${rule ? `The rule "${rule.pattern}"` : "A .gitignore"} excludes ${files}.`,
-    fix: `If ${they} should be in git, remove the rule, or add an exception that starts with "!". If not, run "git rm --cached" on ${them}.`,
+    fix:
+      `If ${they} should be in git, remove the rule, or add an exception that starts with "!". ` +
+      `If not, run "git rm --cached" on ${them}.`,
   };
 }
 

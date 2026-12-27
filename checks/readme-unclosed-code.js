@@ -14,8 +14,12 @@ function check(file) {
         {
           file: file.path,
           line: block.line,
-          message: `This code block is still open when another one starts at line ${inner.line}, so text and code are mixed up from there.`,
-          fix: `Close it with ${block.fence} before that line. If one has to show the other, start and end the outer one with ${block.fence}${block.fence[0]}.`,
+          message:
+            `This code block is still open when another one starts at line ${inner.line}, ` +
+            "so text and code are mixed up from there.",
+          fix:
+            `Close it with ${block.fence} before that line. ` +
+            `If one has to show the other, start and end the outer one with ${block.fence}${block.fence[0]}.`,
         },
       ];
     }

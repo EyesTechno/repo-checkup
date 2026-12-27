@@ -27,7 +27,10 @@ test("the fix has the path to write", () => {
   assert.match(fix(".github/CONTRIBUTING.md", "LICENSE"), /as "\.\.\/LICENSE": the path starts/);
   assert.match(fix(".github/CONTRIBUTING.md", "docs/Guide.md#a"), /as "\.\.\/docs\/Guide\.md"/);
   assert.match(fix(".github/CONTRIBUTING.md", "../docs/guide.md"), /as "\.\.\/docs\/Guide\.md": GitHub tells/);
-  assert.match(fix(".github/CONTRIBUTING.md", "./LICENSE"), /as "\.\.\/LICENSE": the link is written for the folder above/);
+  assert.match(
+    fix(".github/CONTRIBUTING.md", "./LICENSE"),
+    /as "\.\.\/LICENSE": the link is written for the folder above/,
+  );
   assert.match(fix(".github/CONTRIBUTING.md", "./no.md"), /^Correct the path/);
   assert.match(fix("CONTRIBUTING.md", "no.md"), /^Correct the path/);
   assert.match(fix("CONTRIBUTING.md", "ada@example.com"), /as "mailto:ada@example\.com"/);

@@ -6,8 +6,14 @@ const SHARED = /example|sample|template|dist$|defaults?$|schema|\.(test|testing|
 const PUBLIC = /^(VITE|NEXT_PUBLIC|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|GATSBY|VUE_APP|PUBLIC)_/;
 const SECRET = /(^|_)(SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE_KEY|SECRET_KEY|API_KEY|ACCESS_KEY)$/;
 const LINE = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(?:"([^"]*)"|'([^']*)'|(.*?))\s*(?:\s#.*)?$/;
-const EXAMPLE =
-  /change|replace|example|sample|dummy|fake|placeholder|your|secret|password|default|local|test|todo|xxx|123456|abcdef/i;
+const EXAMPLE = new RegExp(
+  [
+    "change|replace|example|sample|dummy|fake|placeholder|your|todo|xxx",
+    "secret|password|default|local|test",
+    "123456|abcdef",
+  ].join("|"),
+  "i",
+);
 
 // Long enough and with letters and numbers, as made by a program.
 const looksReal = (value) =>
@@ -26,11 +32,14 @@ function check({ path, text, lines }) {
     return isSecret && looksReal(double ?? single ?? plain) ? [{ name, line: i + 1 }] : [];
   });
   if (!names.length) return [];
+  const all = names.map(({ name }) => name).join(", ");
   return {
     file: path,
     line: names[0].line,
-    message: `This file is in git and holds what looks like the real value of ${names.map(({ name }) => name).join(", ")}.`,
-    fix: `Change those secrets first, because they stay in the git history. Then run "git rm --cached ${path}" and add it to .gitignore.`,
+    message: `This file is in git and holds what looks like the real value of ${all}.`,
+    fix:
+      "Change those secrets first, because they stay in the git history. " +
+      `Then run "git rm --cached ${path}" and add it to .gitignore.`,
   };
 }
 

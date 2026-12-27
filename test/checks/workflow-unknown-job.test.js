@@ -21,7 +21,8 @@ test("cycles, once each", () => {
 });
 
 test("jobs that exist", () => {
-  const text = ["  a:", "    name: A", "  b:", "    needs: A", "  c:", "    needs: [a, b]", "  d:", "    needs: [a, c]"];
+  const first = ["  a:", "    name: A", "  b:", "    needs: A"];
+  const text = [...first, "  c:", "    needs: [a, b]", "  d:", "    needs: [a, c]"];
   assert.deepEqual(at(...text), []);
   assert.deepEqual(at("  a:", "    needs: []", "  b:", "    needs:", "  c:", "    needs: { a: 1 }"), []);
 });

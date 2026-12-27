@@ -5,13 +5,19 @@ import { isObject, stepLists, triggers, WORKFLOWS } from "../src/workflow.js";
 const TRUSTED = ["pull_request_target", "workflow_run"];
 
 // Inputs of actions/checkout that bring the code of a pull request from a fork.
-const REF =
-  /refs\/pull\/|github\.event\.pull_request\.(head\.sha|merge_commit_sha)|github\.event\.workflow_run\.(head_sha|head_commit\.id)/;
+const REFS = [
+  /refs\/pull\//,
+  /github\.event\.pull_request\.(head\.sha|merge_commit_sha)/,
+  /github\.event\.workflow_run\.(head_sha|head_commit\.id)/,
+];
 const REPOSITORY = /github\.event\.(pull_request\.head\.repo|workflow_run\.head_repository)\./;
 
 // Conditions that can leave out the code of strangers.
-const GUARD =
-  /head\.repo|head_repository|\.user\.|author_association|(triggering_)?actor|label|workflow_run\.event|event_name|permission|approved/;
+const GUARDS = [
+  /head\.repo|head_repository|workflow_run\.event|event_name/,
+  /\.user\.|author_association|actor/,
+  /label|permission|approved/,
+];
 
 // An earlier step or job can decide it, as in steps.gate.outputs.run == 'true'.
 const DECIDER = /\b(steps|needs)\.([\w-]+)\.outputs\./g;
@@ -23,6 +29,8 @@ const ASKS_WHO = [
   /user-permission/,
 ];
 
+const hasAny = (text, patterns) => patterns.some((pattern) => pattern.test(text));
+
 // In lower case, to look for something in all the parts of a step or a job.
 const texts = (value) => JSON.stringify(value ?? "").toLowerCase();
 
@@ -32,21 +40,26 @@ const calledBy = (job, files) => files.find(({ path }) => `./${path}` === job?.u
 // If a condition can leave out strangers. It can name one of the steps or the jobs.
 function isGuarded(condition, { steps, jobs, files }) {
   const text = normalize(String(condition ?? ""));
-  if (GUARD.test(text)) return true;
+  if (hasAny(text, GUARDS)) return true;
   return [...text.matchAll(DECIDER)].some(([, kind, id]) => {
     const isIt = (name) => String(name).toLowerCase() === id;
     const step = steps.find((each) => isIt(each.step.id))?.step;
     const job = Object.entries(jobs).find(([name]) => isIt(name))?.[1];
     const deciders = kind === "steps" ? [step] : [job, calledBy(job, files)];
     // Most decide other things, such as which files changed.
-    const read = texts(deciders);
-    return ASKS_WHO.some((part) => part.test(read));
+    return hasAny(texts(deciders), ASKS_WHO);
   });
 }
 
-// Commands that run code or settings of the folder they are in.
-const RUNS =
-  /(^|[\s;&|(])(npm|npx|pnpm|yarn|bun|make|cmake|cargo|go (run|test|build|generate)|pip3?|poetry|uv|tox|pytest|python3? [\w./-]+\.py|node [\w./-]+|ruby|bundle|rake|mvn|gradle|composer|php|(ba|z)?sh [\w./-]+|\.{0,2}\/[\w./-]+)/m;
+// Commands that run code or settings of the folder they are in, such as "npm test", "node a.js" or "./build".
+const COMMANDS = [
+  "npm|npx|pnpm|yarn|bun",
+  "make|cmake|cargo|go (run|test|build|generate)|mvn|gradle",
+  "pip3?|poetry|uv|tox|pytest|ruby|bundle|rake|composer|php",
+  String.raw`python3? [\w./-]+\.py|node [\w./-]+|(ba|z)?sh [\w./-]+`,
+  String.raw`\.{0,2}/[\w./-]+`,
+];
+const RUNS = new RegExp(String.raw`(^|[\s;&|(])(${COMMANDS.join("|")})`, "m");
 
 // If a pull request can start the workflows that this one waits for.
 function followsPullRequests(file, files) {
@@ -87,7 +100,7 @@ function checkJob(file, { job, steps }, files) {
     const uses = parseUses(step.uses);
     if (uses?.name !== "actions/checkout" || !isObject(step.with)) return [];
     const { ref = "", repository = "" } = step.with;
-    if (!REF.test(normalize(String(ref))) && !REPOSITORY.test(normalize(String(repository)))) return [];
+    if (!hasAny(normalize(String(ref)), REFS) && !REPOSITORY.test(normalize(String(repository)))) return [];
     if (/event_name/.test(ref) || isGuarded(step.if, all)) return [];
 
     const at = { file: file.path, line: file.yaml.line([...path, "uses"]) };
@@ -106,7 +119,8 @@ function checkJob(file, { job, steps }, files) {
     return {
       ...at,
       message:
-        "This runs the code of a pull request, which anyone can send, with the secrets and the token of the repository.",
+        "This runs the code of a pull request, which anyone can send, " +
+        "with the secrets and the token of the repository.",
       fix: 'Run that code in a workflow with "on: pull_request", which has no secrets for forks.',
     };
   });

@@ -1,7 +1,9 @@
 // Helpers for checks that need to know which GitHub repository this is.
 
-const GITHUB =
-  /^(?:git\+)?(?:https?:\/\/(?:www\.)?|git:\/\/|ssh:\/\/git@|git@)github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?(?:#.*)?$/i;
+// Such as "git+https://github.com/", "ssh://git@github.com/" or "git@github.com:".
+const HOST = String.raw`(?:git\+)?(?:https?://(?:www\.)?|git://|ssh://git@|git@)github\.com[/:]`;
+const OWNER_AND_NAME = String.raw`([\w.-]+/[\w.-]+?)`;
+const GITHUB = new RegExp(String.raw`^${HOST}${OWNER_AND_NAME}(?:\.git)?/?(?:#.*)?$`, "i");
 
 const SOURCES = [
   [

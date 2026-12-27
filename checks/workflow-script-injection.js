@@ -24,7 +24,9 @@ function checkStep(file, owner, item) {
     .map(({ line, value }) => ({
       file: file.path,
       line,
-      message: `Anyone can choose the text of ${value}, and here it becomes part of the script, so they can run commands.`,
+      message:
+        `Anyone can choose the text of ${value}, ` +
+        "and here it becomes part of the script, so they can run commands.",
       fix: 'Put the value in "env" and read the variable in the script, for example "$TITLE" with quotes.',
     }));
 }

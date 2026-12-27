@@ -23,7 +23,9 @@ function run({ paths }) {
       const [[first], [second]] = group.sort(([a], [b]) => (a < b ? -1 : 1));
       return {
         file: second,
-        message: `"${first}" and "${second}" are the same path on macOS and Windows, so only one of them can exist there.`,
+        message:
+          `"${first}" and "${second}" are the same path on macOS and Windows, ` +
+          "so only one of them can exist there.",
         fix: 'Delete the one that is not needed with "git rm --cached", or give it another name.',
       };
     });

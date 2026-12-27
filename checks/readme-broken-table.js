@@ -29,7 +29,9 @@ function check(file) {
     findings.push({
       file: file.path,
       line: i + 1,
-      message: `The first row has ${above} columns and this line has ${below}, so GitHub shows the table as plain text.`,
+      message:
+        `The first row has ${above} columns and this line has ${below}, ` +
+        "so GitHub shows the table as plain text.",
       fix: "Give both the same number of columns. To write a | inside a cell, use \\|, also in code.",
     });
   });

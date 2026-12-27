@@ -1,7 +1,13 @@
 import { licensePaths, licensesIn } from "../src/license-helpers.js";
 
-const GAP =
-  /[[<{](?:year|yyyy|fullname|full name|name|owner|author|organi[sz]ation|copyright (?:holders?|owner)|name of (?:copyright owner|author))[\]>}]/gi;
+// What the templates have between brackets, such as [year], <name of author> or {copyright holders}.
+const GAPS = [
+  "year|yyyy",
+  "fullname|full name|name|owner|author|organi[sz]ation",
+  "copyright (?:holders?|owner)",
+  "name of (?:copyright owner|author)",
+];
+const GAP = new RegExp(`[[<{](?:${GAPS.join("|")})[\\]>}]`, "gi");
 
 // MIT, ISC and BSD have the name above the text. In Apache and GPL these words
 // are part of the license, as an example of how to use it.
