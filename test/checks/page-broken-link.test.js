@@ -34,11 +34,15 @@ test("pages for a website, of others or about the past", () => {
     "docs/changelog-v3.md",
     "CHANGELOG/v3.5.md",
     "docs/archive/a.md",
+    "docs/plans/login.md",
+    "docs/design/queue/login.md",
+    "docs/results/2026-05-30-login.md",
     ".github/ISSUE_TEMPLATE/bug.md",
     ".github/PULL_REQUEST_TEMPLATE.md",
   ])
     assert.deepEqual(findings(check, { [path]: "[a](no.md)" }), [], path);
-  assert.equal(findings(check, { "docs/newsletter.md": "[a](no.md)" }).length, 1);
+  for (const path of ["docs/newsletter.md", "docs/design.md", "docs/planes/a.md", "docs/v2026-55.md"])
+    assert.equal(findings(check, { [path]: "[a](no.md)" }).length, 1, path);
 });
 
 test("other checks look at the READMEs and the community files", () => {

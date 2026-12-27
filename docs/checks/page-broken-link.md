@@ -14,6 +14,7 @@ These files are left out:
 - Pages that Docusaurus, dumi, DocFX, mdBook, MkDocs, Paradox, Sphinx, VitePress or VuePress turn into a website. Those programs already say which links are broken.
 - Pages with settings between `---` at the top, and folders such as `content` or `website`. They are for a website, with other paths.
 - Texts about the past, such as `CHANGELOG.md` or a folder called `archive`.
+- Texts about one moment, which nobody corrects later: folders such as `plans`, `audits`, `design` or `rfcs`, and names with a date, such as `2026-05-30-login.md`.
 - Tests, templates, forms for issues and pull requests, and code of others.
 - Pages with three links or more where none works, neither from their folder nor from one above. A program copies them to another folder or includes them in another page.
 
