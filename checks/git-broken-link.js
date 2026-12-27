@@ -1,10 +1,7 @@
-import { folderOf, isTest, resolveFrom } from "../src/path-helpers.js";
-
-// Links to places such as /etc or /dev/null can be there on purpose.
-const PERSONAL = /^(\/(Users|home)\/|[A-Za-z]:[\\/])/;
+import { folderOf, isPersonal, isTest, resolveFrom } from "../src/path-helpers.js";
 
 function problem({ path, target }, { has, ignores }) {
-  if (PERSONAL.test(target)) {
+  if (isPersonal(target)) {
     return {
       message: "This link leads to a folder of someone's computer, so it is broken for everybody else.",
       fix: "Link to a file of the repository with a relative path, or remove the link.",

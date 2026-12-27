@@ -25,6 +25,10 @@ test("folders that are in the repository", () => {
   );
 });
 
+test("folders of the container where it is built", () => {
+  assert.deepEqual(found("replace b => /b\nreplace c => /go/src/c"), []);
+});
+
 test("other lines", () => {
   assert.deepEqual(found("replace b => c.org/b v1.0.0"), []);
   assert.deepEqual(found("// replace b => ../../b"), []);

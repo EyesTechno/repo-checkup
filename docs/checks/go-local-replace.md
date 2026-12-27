@@ -10,7 +10,7 @@ Severity: error.
 replace example.com/tool => ../tool
 ```
 
-Folders inside the repository are fine. Modules for tests are left out.
+Folders inside the repository are fine. Modules for tests are left out, and so are paths such as `/tool`, which can exist in the container where the project is built. The ones of somebody's computer, such as `/home/ana/tool`, are reported.
 
 ## Why it matters
 
