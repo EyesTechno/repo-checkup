@@ -26,3 +26,19 @@ test("names that a website creates", () => {
   for (const title of ["## Title {#name}", "## Title {: #name }"])
     assert.deepEqual(findings(check, { "docs/a.md": `[a](#name)\n\n${title}\n` }), [], title);
 });
+
+test("pages of a website that a program makes, and links to them", () => {
+  const broken = "[a](#no)";
+  const files = { "SETUP.md": `[a](docs/a.md#no)\n${broken}`, "docs/a.md": broken, "lib/a.md": broken };
+  const settings = { "mkdocs.yml": "site_name: A", "docs/.vitepress/config.js": "", "docs/conf.py": "extensions = []" };
+  for (const [path, text] of Object.entries(settings)) {
+    const found = findings(check, { ...files, [path]: text });
+    assert.deepEqual(
+      found.map(({ file, line }) => `${file}:${line}`),
+      ["SETUP.md:2", "lib/a.md:1"],
+      path,
+    );
+  }
+  assert.equal(findings(check, { ...files, "docs/conf.py": "port = 1" }).length, 4, "of another program");
+  assert.equal(findings(check, { ...files, "mkdocs.yml": 'docs_dir: "lib"' }).length, 3);
+});

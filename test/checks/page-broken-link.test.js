@@ -45,3 +45,9 @@ test("other checks look at the READMEs and the community files", () => {
   for (const path of ["README.md", "lib/README.md", "CONTRIBUTING.md", ".github/SECURITY.md"])
     assert.deepEqual(findings(check, { [path]: "[a](no.md)" }), [], path);
 });
+
+test("pages of a website, whose program says which links are broken", () => {
+  const files = { "SETUP.md": "[a](no.md)", "guide/a.md": "[a](no.md)", ".dumirc.ts": "" };
+  const paths = findings(check, files).map(({ file }) => file);
+  assert.deepEqual(paths, ["SETUP.md"], "the files at the top are read on GitHub");
+});

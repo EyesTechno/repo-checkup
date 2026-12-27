@@ -11,6 +11,7 @@ If several links of a file lead to a folder that is not there, it is one finding
 These files are left out:
 
 - READMEs and community files, which have their own checks: [readme-broken-link](readme-broken-link.md), [folder-readme-broken-link](folder-readme-broken-link.md) and [docs-broken-link](docs-broken-link.md).
+- Pages that Docusaurus, dumi, DocFX, mdBook, MkDocs, Paradox, Sphinx, VitePress or VuePress turn into a website. Those programs already say which links are broken.
 - Pages with settings between `---` at the top, and folders such as `content` or `website`. They are for a website, with other paths.
 - Texts about the past, such as `CHANGELOG.md` or a folder called `archive`.
 - Tests, templates, forms for issues and pull requests, and code of others.
