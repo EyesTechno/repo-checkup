@@ -14,6 +14,10 @@ const VENDORED =
 // Code of others, copied into the repository. Its owners correct it, not the people of this repository.
 export const isVendored = (path) => VENDORED.test(path);
 
+// If a path is in a folder of somebody's computer, such as /home/ana/ or C:\. Others, such as /app,
+// can be on purpose, because they exist in the container where the project is built.
+export const isPersonal = (path) => /^(\/(Users|home)\/|[A-Za-z]:[\\/])/.test(path);
+
 // The folder of a path: "" for the top of the repository.
 export const folderOf = (path) => path.slice(0, Math.max(path.lastIndexOf("/"), 0));
 

@@ -10,7 +10,7 @@ Severity: error.
 replace example.com/tool => ../tool
 ```
 
-Folders inside the repository are fine. Modules for tests are left out.
+Folders inside the repository are fine. Modules for tests are left out, and so is a path such as `/tool` if a Dockerfile, a script or a workflow of the repository names it, because then it is in the container where the project is built.
 
 ## Why it matters
 

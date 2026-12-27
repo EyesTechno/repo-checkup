@@ -1,4 +1,4 @@
-import { folderOf, isTest, resolveFrom } from "../src/path-helpers.js";
+import { folderOf, isPersonal, isTest, resolveFrom } from "../src/path-helpers.js";
 
 // The lines of a "replace" that lead to a folder, as { target, line }.
 function folders(lines) {
@@ -13,12 +13,26 @@ function folders(lines) {
   });
 }
 
-function check({ path, lines }, { has, ignores }) {
+// The files that say how a project is built, such as Dockerfile, build.sh or a workflow.
+const BUILDS = /(^|\/)((docker|container)file[^/]*|makefile|[^/]+\.(dockerfile|sh|mk|ya?ml))$/i;
+
+// If one of those files names the folder, as in "docker run -v ./tool:/tool". Then it is there during the build.
+const isInContainer = (target, { paths, file }) =>
+  paths
+    .filter((path) => BUILDS.test(path))
+    .some((path) => file(path)?.text?.split(/[\s"'=:,]+/).includes(target));
+
+// If a folder is not in the repository, nor in the container where it is built.
+function isMissing(target, from, context) {
+  const { has, ignores } = context;
+  if (!target.startsWith(".")) return isPersonal(target) || !isInContainer(target, context);
+  const full = resolveFrom(folderOf(from), target);
+  return full === null || !(full === "" || has(full) || ignores(full));
+}
+
+function check({ path, lines }, context) {
   if (isTest(path)) return [];
-  const wrong = folders(lines).filter(({ target }) => {
-    const full = target.startsWith(".") ? resolveFrom(folderOf(path), target) : null;
-    return full === null || !(full === "" || has(full) || ignores(full));
-  });
+  const wrong = folders(lines).filter(({ target }) => isMissing(target, path, context));
   if (!wrong.length) return [];
   const what =
     wrong.length === 1
