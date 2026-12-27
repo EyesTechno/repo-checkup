@@ -6,7 +6,7 @@ Severity: warning.
 
 A MIT, ISC or BSD license in the main folder whose copyright line still has the gaps of the template, such as `[year]`, `[fullname]` or `<COPYRIGHT HOLDER>`.
 
-In Apache and GNU licenses those words are part of the text, as an example, and are not reported.
+In Apache and GNU licenses those words are part of the text, as an example, and are not reported. Neither are the licenses of libraries below a copyright line that is filled in.
 
 ## Why it matters
 

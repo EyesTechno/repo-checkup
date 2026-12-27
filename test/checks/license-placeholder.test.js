@@ -26,6 +26,14 @@ test("licenses that are right", () => {
   assert.deepEqual(findings(check, { LICENSE: null }), []);
 });
 
+test("licenses of libraries below the one of the project", () => {
+  const library = `Copyright (c) <year> <owner>\n${MIT}`;
+  const [signed, open] = ["Copyright (c) 2026 Ada", "Copyright (c) [year] [fullname]"];
+  assert.deepEqual(findings(check, { LICENSE: `${signed}\n${MIT}\n# A library\n\n${library}` }), []);
+  const all = lines(check, { LICENSE: `${open}\n${MIT}\n# A library\n\n${library}` });
+  assert.equal(all[0], 1);
+});
+
 test("licenses that have the gaps on purpose", () => {
   const apache =
     "Apache License\nVersion 2.0\n\n   Copyright [yyyy] [name of copyright owner]\n\nLicensed under\n";
