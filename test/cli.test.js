@@ -85,7 +85,7 @@ test("only what changed since a commit", { skip: process.platform === "win32" },
   git(root, "branch", "start");
   writeFileSync(join(root, "README.md"), link("other"));
   commit();
-  writeFileSync(join(root, ".github/README.md"), link("other"));
+  writeFileSync(join(root, ".github/README.md"), link("another"));
   // Comparing a file with the same content would run this program.
   git(root, "config", "filter.x.clean", `touch "${join(root, "ran")}"; cat`);
   git(root, "config", "filter.x.required", "true");

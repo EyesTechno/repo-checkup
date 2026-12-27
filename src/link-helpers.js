@@ -102,6 +102,16 @@ function aboutOthers(group, missing) {
   return isFolder ? ` The folder "${missing}" is not there, and ${links} to it.` : ` ${links} to it.`;
 }
 
+const PICTURE = /\.(?:png|jpe?g|gif|svg|webp|avif)$/i;
+
+// The links with the same cause are corrected together: the ones of a folder that are written for the one above,
+// the pictures of a folder that was copied without them, and the same link in several pages, such as translations.
+function causeOf(file, link, fix, { has }) {
+  if (pathFromNextFolder(file, link, has)) return ["folder above", folderOf(file.path)];
+  if (PICTURE.test(link.path)) return ["pictures", folderOf(file.path), fix];
+  return ["same link", link.target, fix];
+}
+
 // The findings for links to files that are not there, with one for each missing file or folder.
 // "counts" can leave some links out.
 export function brokenLinks(file, context, counts = () => true) {
@@ -110,13 +120,13 @@ export function brokenLinks(file, context, counts = () => true) {
   return [...groups].map(([missing, group]) => {
     const [link] = group;
     const problem = `The link to "${link.target}" leads to a file that is not in the repository.`;
+    const fix = advice(file, link, context);
     return {
       file: file.path,
       line: link.line,
       message: problem + aboutOthers(group, missing),
-      fix: advice(file, link, context),
-      // All the links of a folder that are written for the one above are corrected together.
-      cause: pathFromNextFolder(file, link, context.has) && ["folder above", folderOf(file.path)],
+      fix,
+      cause: causeOf(file, link, fix, context),
     };
   });
 }
