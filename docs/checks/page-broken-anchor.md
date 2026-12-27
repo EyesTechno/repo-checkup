@@ -14,6 +14,7 @@ These are left out:
 - Pages with settings between `---` at the top, and folders such as `content` or `website`. They are for a website, which can name the sections in another way.
 - Names that a page chooses with `## Title {#name}`.
 - Texts about the past, such as `CHANGELOG.md` or a folder called `archive`.
+- Texts about one moment, which nobody corrects later: folders such as `plans`, `audits`, `design` or `rfcs`, and names with a date, such as `2026-05-30-login.md`.
 - Tests, templates, forms for issues and pull requests, and code of others.
 
 ## Why it matters
