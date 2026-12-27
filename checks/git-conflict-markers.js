@@ -30,14 +30,17 @@ function withoutExamples({ path, text }) {
   return ASCIIDOC.test(path) ? withoutListings(text) : text;
 }
 
+// Programs can have a guide about git inside a text. There a line with ``` or \`\`\`diff comes first.
+const OPENS_EXAMPLE = /(?:\\?`){3}[\w-]*\s*$/;
+
 // The lines where a conflict starts: its three markers have to come in order.
 function conflicts(text) {
   const found = [];
   let start = 0;
   let middle = false;
-  text.split(/\r?\n/).forEach((line, i) => {
+  text.split(/\r?\n/).forEach((line, i, all) => {
     if (/^<{7} \S/.test(line)) {
-      start = i + 1;
+      start = OPENS_EXAMPLE.test(all[i - 1]) ? 0 : i + 1;
       middle = false;
     } else if (start && line === "=======") {
       middle = true;

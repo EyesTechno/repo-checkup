@@ -35,6 +35,12 @@ test("tests and guides are left out", () => {
   assert.equal(found("guide.md", `Text\n\n${conflict}\n`)[0].line, 3);
 });
 
+test("a guide inside a program", () => {
+  const guide = (mark) => `const HELP = \`Conflicts look so:\n${mark}\n${conflict}\n${mark}\n\``;
+  for (const mark of ["\\`\\`\\`", "```", "```diff"]) assert.deepEqual(found("main.js", guide(mark)), [], mark);
+  assert.equal(found("main.js", `const a = \`b\`\n${conflict}`).length, 1);
+});
+
 test("blocks of code in AsciiDoc", () => {
   const block = (mark, before = "") => `Title\n-----\n\nText\n${before}\n${mark}\nx\n${conflict}\n${mark}\n`;
   assert.deepEqual(found("guide.adoc", block("----")), []);
