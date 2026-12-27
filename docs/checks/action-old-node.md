@@ -4,7 +4,7 @@ Severity: warning.
 
 ## What it finds
 
-Actions with `using: node12`, `node16` or `node20`.
+Actions with `using: node12`, `node16` or `node20`, except in folders such as `fixtures`, where only a test reads them.
 
 ## Why it matters
 

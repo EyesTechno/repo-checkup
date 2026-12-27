@@ -1,6 +1,10 @@
 import { ACTIONS } from "../src/workflow.js";
 
+// Actions that only a test reads. A folder called "test" can be a real one, as in .github/actions/test.
+const FIXTURE = /(^|\/)(fixtures?|testdata|__\w+__)\//i;
+
 function check(file) {
+  if (FIXTURE.test(file.path)) return [];
   const using = file.yaml.data?.runs?.using;
   if (!/^node(12|16|20)$/i.test(using)) return [];
   return {

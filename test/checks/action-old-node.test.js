@@ -21,3 +21,10 @@ test("other actions", () => {
   for (const using of ["node24", "composite", "docker", "20"]) assert.deepEqual(at(using), [], using);
   assert.deepEqual(lines(check, { "action.yml": "name: x\n" }), []);
 });
+
+test("actions that only a test reads", () => {
+  const text = "runs:\n  using: node20\n";
+  for (const path of ["src/fixtures/a/action.yml", "parser/__tests__/action.yml"])
+    assert.deepEqual(findings(check, { [path]: text }), [], path);
+  assert.equal(findings(check, { ".github/actions/test/action.yml": text }).length, 1);
+});
