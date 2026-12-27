@@ -1,4 +1,4 @@
-import { isTest, nameOf } from "../src/path-helpers.js";
+import { isTest, isVendored, nameOf } from "../src/path-helpers.js";
 
 const KINDS = [
   { name: /^(\.DS_Store|Thumbs\.db)$/, what: "The system made this file to show the folder", always: true },
@@ -12,7 +12,7 @@ const KINDS = [
 function run({ paths }) {
   return paths
     .map((path) => ({ path, kind: KINDS.find(({ name }) => name.test(nameOf(path))) }))
-    .filter(({ path, kind }) => kind && (kind.always || !isTest(path)))
+    .filter(({ path, kind }) => kind && (kind.always || !(isTest(path) || isVendored(path))))
     .map(({ path, kind }) => ({
       file: path,
       message: `${kind.what}. It is not part of the project.`,

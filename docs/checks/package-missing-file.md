@@ -9,7 +9,7 @@ Files that `package.json` names and that are not in the repository:
 - the commands in `bin`,
 - the files that `scripts` run with `node`, such as `node scripts/build.js`.
 
-Files that a build creates are left out: the ones that `.gitignore` excludes, the ones in folders such as `dist` or `build`, and the ones with a TypeScript file of the same name. So are scripts that change folder, and packages made for tests. If files in `exports` are missing too, the package is put together in another folder, and its commands are not checked. `main` is not checked, because `npm init` adds one even when there is no such file.
+Files that a build creates are left out: the ones that `.gitignore` excludes, the ones in folders such as `dist` or `build`, and the ones with a TypeScript file of the same name. So are scripts that change folder, packages made for tests, and packages of others in folders such as `vendor`. If files in `exports` are missing too, the package is put together in another folder, and its commands are not checked. `main` is not checked, because `npm init` adds one even when there is no such file.
 
 ## Why it matters
 

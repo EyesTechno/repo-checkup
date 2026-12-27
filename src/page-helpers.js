@@ -1,12 +1,10 @@
 // Helpers for checks about the Markdown files of folders.
-import { isTest } from "./path-helpers.js";
+import { isTest, isVendored } from "./path-helpers.js";
 
-// Code of others, texts for a website and models for other projects. Their links start
-// in another place.
-const ELSEWHERE =
-  /(^|\/)(vendor|vendored|third[_-]?party|3rd[_-]?party|externals?|extern|deps|content|website|templates?)\//i;
+// Texts for a website and models for other projects. Their links start in another place.
+const ELSEWHERE = /(^|\/)(content|website|templates?)\//i;
 
-export const isFromElsewhere = (path) => ELSEWHERE.test(path);
+export const isFromElsewhere = (path) => ELSEWHERE.test(path) || isVendored(path);
 
 // Folders that appear when somebody builds the project or runs it, such as dist/ or .cache/.
 const BUILT = /(^|\/)(dist|build|out|output|target|node_modules|\.[\w-]+)(\/|$)/;

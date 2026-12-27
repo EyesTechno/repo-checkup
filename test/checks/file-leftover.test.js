@@ -20,9 +20,9 @@ test("every kind", () => {
   }
 });
 
-test("test data can have them, except the ones of the system", () => {
-  assert.deepEqual(found("test/a.js.orig", "tests/a.pyc", "fixtures/desktop.ini"), []);
-  assert.equal(found("test/.DS_Store").length, 1);
+test("test data and code of others can have them, except the ones of the system", () => {
+  assert.deepEqual(found("test/a.js.orig", "tests/a.pyc", "fixtures/desktop.ini", "vendor/pack/a.js.orig"), []);
+  for (const path of ["test/.DS_Store", "vendor/.DS_Store"]) assert.equal(found(path).length, 1, path);
 });
 
 test("names that only look similar", () => {
