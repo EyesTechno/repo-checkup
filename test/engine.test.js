@@ -90,6 +90,13 @@ test("YAML that grows without limit is an error", () => {
   assert.equal(yaml.errors.length, 1);
 });
 
+test("a YAML alias inside of its own value is an error", () => {
+  const yaml = parseYaml("a: &a\n  b: &b\n    c: 1\n  d: *b\n  e: *a\n");
+  assert.equal(yaml.data, null);
+  assert.deepEqual(yaml.errors, [{ message: "An alias is inside of the value that it repeats", line: 5 }]);
+  assert.deepEqual(parseYaml("a: &a [1]\nb: [*a, *a]\n").data, { a: [1], b: [[1], [1]] });
+});
+
 test("JSON keeps its lines, also with tabs", () => {
   const json = parseJson('{\n\t"name": "x",\n\t"bin": {\n\t\t"y": "z"\n\t}\n}\n');
   assert.deepEqual(json.data, { name: "x", bin: { y: "z" } });

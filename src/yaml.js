@@ -1,4 +1,18 @@
-import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from "yaml";
+import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument, visit } from "yaml";
+
+// The first alias inside of the value that it repeats, as in "a: &a [*a]". It has no end.
+function findEndlessAlias(doc) {
+  let found = null;
+  visit(doc, {
+    Alias(_, alias, parents) {
+      if (parents.includes(alias.resolve(doc))) {
+        found = alias;
+        return visit.BREAK;
+      }
+    },
+  });
+  return found;
+}
 
 // Parsed YAML that remembers where each value is. A path is a list of keys and
 // indexes, such as ['jobs', 'test', 'steps', 0, 'run'].
@@ -7,6 +21,10 @@ export function parseYaml(text) {
   const doc = parseDocument(text, { lineCounter: counter, prettyErrors: false, logLevel: "silent" });
   const lineAt = (offset) => counter.linePos(offset).line;
   const errors = doc.errors.map((error) => ({ message: error.message, line: lineAt(error.pos[0]) }));
+  const endless = findEndlessAlias(doc);
+  if (endless) {
+    errors.push({ message: "An alias is inside of the value that it repeats", line: lineAt(endless.range[0]) });
+  }
 
   let data = null;
   if (!errors.length) {
