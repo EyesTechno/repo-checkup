@@ -1,7 +1,7 @@
 // Helpers for checks about the links of Markdown files.
 import { posix } from "node:path";
 import { links } from "./markdown.js";
-import { missingFolder } from "./path-helpers.js";
+import { missingFolder, nameOf } from "./path-helpers.js";
 
 // The READMEs that GitHub shows on the page of a repository.
 export const READMES = ["{,.github/,docs/}{README,Readme,readme}.md"];
@@ -53,6 +53,15 @@ export function pathFromAbove(file, { target, path }, has) {
   return folders.map((folder) => [...folder, written].join("/")).find((full) => full !== path && has(full));
 }
 
+// Many folders have one, so the same name does not mean that it is the same file.
+const COMMON = /^(?:readme|index|license)\b/i;
+
+// The only file with the name of the one that is not there, which often moved to another folder.
+function movedTo(path, paths) {
+  const same = COMMON.test(nameOf(path)) ? [] : paths.filter((other) => nameOf(other) === nameOf(path));
+  return same.length === 1 ? same[0] : undefined;
+}
+
 // What to do about a link to a path that is not there.
 function advice(file, { target, path }, { has, ignores, paths }) {
   const from = (other) => posix.relative(posix.dirname(file.path), other);
@@ -64,6 +73,8 @@ function advice(file, { target, path }, { has, ignores, paths }) {
   if (above) return `Write it as "${from(above)}": the path starts in the folder of this file.`;
   // Often a file with passwords, such as .env, that must not be added.
   if (ignores(path)) return "A .gitignore excludes the file, so only you have it: write its name without a link.";
+  const moved = movedTo(path, paths);
+  if (moved) return `If it is the file that is now in "${moved}", write it as "${from(moved)}".`;
   return "Correct the path, or add the file to git. If it is a website, start it with https://.";
 }
 

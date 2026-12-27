@@ -16,6 +16,14 @@ test("the path starts in the folder of the page", () => {
   assert.match(fix, /^Write it as "guide\.md"/);
 });
 
+test("the fix says where a file with that name is now, if there is only one", () => {
+  const all = { "docs/time/series.md": "", "a/two.md": "", "b/two.md": "", "lib/README.md": "" };
+  const fix = (target) => findings(check, { ...all, "docs/api/a.md": `[a](${target})` })[0].fix;
+  assert.match(fix("series.md#part"), /now in "docs\/time\/series\.md", write it as "\.\.\/time\/series\.md"\.$/);
+  assert.match(fix("two.md"), /^Correct the path/);
+  assert.equal(findings(check, { ...all, "docs/api/a.md": "[a](x/index.md)" })[0].fix, fix("two.md"));
+});
+
 test("links that can be a page of a website, or a file that is not in git on purpose", () => {
   for (const target of ["keys", "keys.html", "../api/", "/docs/keys.md", "@ref", "TODO", "../dist/a.js"])
     assert.deepEqual(findings(check, { "docs/a.md": `[a](${target})` }), [], target);
