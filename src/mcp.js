@@ -69,6 +69,29 @@ const CHECK_OUTPUT = object(
   ["next_offset", "config", "failed_checks"],
 );
 
+const annotations = { readOnlyHint: true, openWorldHint: false };
+
+const CHECK_TOOL = {
+  title: "Check a repository",
+  description: `Finds problems in a local git repository, each with its file, line, severity and fix: GitHub Actions workflows (security, mistakes), README and docs (broken links), packages, licenses, committed secrets and leftovers.
+Use it to review a repository, or before a commit or a pull request, with changed_since. It only sees the files tracked by git, as they are on disk now. It is not a linter of source code, and it does not look for bugs, at the history or at the settings on GitHub.`,
+  inputSchema: fromJsonSchema(object(CHECK_INPUT, Object.keys(CHECK_INPUT))),
+  outputSchema: fromJsonSchema(CHECK_OUTPUT),
+  annotations,
+};
+
+const EXPLAIN_INPUT = {
+  check: text("Name of the check, such as readme-broken-link. Leave it out to list them all", 100),
+};
+
+const EXPLAIN_TOOL = {
+  title: "Explain a check",
+  description: `Says what a check of check_repository finds, why it matters, how to fix it and when to turn it off. Without a name, lists all the checks.
+Use it when the fix of a finding is not enough, or to choose what to run. It does not look at any repository.`,
+  inputSchema: fromJsonSchema(object(EXPLAIN_INPUT, ["check"])),
+  annotations,
+};
+
 const clip = (value, max = MAX_TEXT) => (value.length > max ? `${value.slice(0, max)}…` : value);
 
 function isInside(folder, path) {
@@ -143,59 +166,40 @@ function report(root, result, { min_severity: level = "note", limit = 20, offset
   };
 }
 
-function createServer(folders, all, log) {
+function knownCheck(id, all) {
+  if (all.some((check) => check.id === id)) return id;
+  throw new Error(`there is no check called "${id}". Call explain_check without a name to see them all`);
+}
+
+function checkRepository(args, { folders, all, log }) {
+  const only = (args.checks ?? []).map((id) => knownCheck(id, all));
+  const root = openRepository(folders, args.folder);
+  const result = checkup(root, all, { only, since: args.changed_since });
+  for (const { check, error } of result.failures) log(`${check} failed: ${error.stack}`);
+  const structuredContent = report(root, result, args);
+  return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent };
+}
+
+function explainCheck({ check }, { all }) {
+  const list = () => all.map(({ id, severity, title }) => `${id} (${severity}): ${title}`).join("\n");
+  const shown = check === undefined ? list() : readDocs(knownCheck(check, all));
+  return { content: [{ type: "text", text: shown }] };
+}
+
+// Calls the function of a tool. What it throws is shown to the client.
+function answer(tool, args, about) {
+  try {
+    return tool(args ?? {}, about);
+  } catch (error) {
+    return { content: [{ type: "text", text: clip(hideSecrets(error.message), 2000) }], isError: true };
+  }
+}
+
+// `about` has the folders that can be read, all the checks and where to write what fails.
+function createServer(about) {
   const server = new McpServer({ name: "repo-checkup", version }, { instructions: INSTRUCTIONS });
-  const annotations = { readOnlyHint: true, openWorldHint: false };
-
-  const known = (id) => {
-    if (all.some((check) => check.id === id)) return id;
-    throw new Error(`there is no check called "${id}". Call explain_check without a name to see them all`);
-  };
-  // What a tool throws is shown to the client.
-  const safely = (handler) => (args) => {
-    try {
-      return handler(args ?? {});
-    } catch (error) {
-      return { content: [{ type: "text", text: clip(hideSecrets(error.message), 2000) }], isError: true };
-    }
-  };
-
-  server.registerTool(
-    "check_repository",
-    {
-      title: "Check a repository",
-      description: `Finds problems in a local git repository, each with its file, line, severity and fix: GitHub Actions workflows (security, mistakes), README and docs (broken links), packages, licenses, committed secrets and leftovers.
-Use it to review a repository, or before a commit or a pull request, with changed_since. It only sees the files tracked by git, as they are on disk now. It is not a linter of source code, and it does not look for bugs, at the history or at the settings on GitHub.`,
-      inputSchema: fromJsonSchema(object(CHECK_INPUT, Object.keys(CHECK_INPUT))),
-      outputSchema: fromJsonSchema(CHECK_OUTPUT),
-      annotations,
-    },
-    safely((args) => {
-      const only = (args.checks ?? []).map(known);
-      const root = openRepository(folders, args.folder);
-      const result = checkup(root, all, { only, since: args.changed_since });
-      for (const { check, error } of result.failures) log(`${check} failed: ${error.stack}`);
-      const structuredContent = report(root, result, args);
-      return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent };
-    }),
-  );
-
-  const check = text("Name of the check, such as readme-broken-link. Leave it out to list them all", 100);
-  server.registerTool(
-    "explain_check",
-    {
-      title: "Explain a check",
-      description: `Says what a check of check_repository finds, why it matters, how to fix it and when to turn it off. Without a name, lists all the checks.
-Use it when the fix of a finding is not enough, or to choose what to run. It does not look at any repository.`,
-      inputSchema: fromJsonSchema(object({ check }, ["check"])),
-      annotations,
-    },
-    safely((args) => {
-      const list = () => all.map(({ id, severity, title }) => `${id} (${severity}): ${title}`).join("\n");
-      const shown = args.check === undefined ? list() : readDocs(known(args.check));
-      return { content: [{ type: "text", text: shown }] };
-    }),
-  );
+  server.registerTool("check_repository", CHECK_TOOL, (args) => answer(checkRepository, args, about));
+  server.registerTool("explain_check", EXPLAIN_TOOL, (args) => answer(explainCheck, args, about));
   return server;
 }
 
@@ -204,5 +208,5 @@ export async function serve(paths, stderr) {
   const folders = openFolders(paths.length ? paths : ["."]);
   const all = await loadChecks();
   const log = (message) => stderr.write(hideSecrets(`repo-checkup: ${message}\n`));
-  serveStdio(() => createServer(folders, all, log), { onerror: (error) => log(error.message) });
+  serveStdio(() => createServer({ folders, all, log }), { onerror: (error) => log(error.message) });
 }
