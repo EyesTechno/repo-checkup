@@ -19,6 +19,14 @@ test("the fix says what to write", () => {
   assert.match(fix("[url](https://example.com)"), /link inside another one/);
 });
 
+test("the fix takes the closest folder that has the path", () => {
+  const all = { "examples/a.js": "", "ui/examples/a.js": "" };
+  const fix = (target) => findings(check, { ...all, "ui/src/README.md": `[a](${target})` })[0].fix;
+  assert.match(fix("examples/a.js"), /^Write it as "\.\.\/examples\/a\.js"/);
+  assert.match(fix("ui/examples/a.js"), /^Write it as "\.\.\/examples\/a\.js"/);
+  assert.match(fix("./examples/a.js"), /^Correct the path/);
+});
+
 test("the main READMEs have their own check", () => {
   for (const path of ["README.md", "docs/README.md", ".github/README.md"])
     assert.deepEqual(findings(check, { [path]: "[a](no.md)" }), [], path);

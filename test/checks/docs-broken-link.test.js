@@ -21,8 +21,9 @@ test("links that are not looked at", () => {
 });
 
 test("the fix has the path to write", () => {
-  const files = { LICENSE: "", "docs/Guide.md": "" };
+  const files = { LICENSE: "", "docs/Guide.md": "", ".github/setup.md": "" };
   const fix = (path, target) => findings(check, { ...files, [path]: `[a](${target})` })[0].fix;
+  assert.match(fix(".github/CONTRIBUTING.md", ".github/setup.md"), /as "setup\.md": the path starts/);
   assert.match(fix(".github/CONTRIBUTING.md", "LICENSE"), /as "\.\.\/LICENSE": the path starts/);
   assert.match(fix(".github/CONTRIBUTING.md", "docs/Guide.md#a"), /as "\.\.\/docs\/Guide\.md"/);
   assert.match(fix(".github/CONTRIBUTING.md", "../docs/guide.md"), /as "\.\.\/docs\/Guide\.md": GitHub tells/);
