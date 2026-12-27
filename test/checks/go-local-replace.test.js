@@ -25,8 +25,15 @@ test("folders that are in the repository", () => {
   );
 });
 
-test("folders of the container where it is built", () => {
-  assert.deepEqual(found("replace b => /b\nreplace c => /go/src/c"), []);
+test("folders of the container where it is built, if a file that builds it names them", () => {
+  const script = "docker run -v \"$PWD/b\":/b golang go build";
+  assert.deepEqual(found("replace b => /b", { "build.sh": script }), []);
+  assert.deepEqual(found("replace b => /b", { "app/Dockerfile": "FROM golang\nCOPY b /b\n" }), []);
+  assert.equal(found("replace b => /b").length, 1);
+  assert.equal(found("replace b => /b", { "build.sh": "cp a /b2" }).length, 1);
+  assert.equal(found("replace b => /b", { "notes.txt": script }).length, 1);
+  const home = "replace b => /home/ana/b";
+  assert.equal(found(home, { "build.sh": "ls /home/ana/b" }).length, 1, "a folder of somebody");
 });
 
 test("other lines", () => {
