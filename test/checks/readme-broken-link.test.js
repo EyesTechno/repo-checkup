@@ -18,6 +18,21 @@ test("says when only the capital letters differ", () => {
   assert.match(fix, /"LICENSE"/);
 });
 
+test("says what to write if the file has another ending", () => {
+  const fix = (target, files) => findings(check, { ...files, "README.md": `[a](${target})` })[0].fix;
+  assert.match(fix("LICENSE", { "LICENSE.md": "" }), /^Write it as "LICENSE\.md"/);
+  assert.match(fix("docs/a.txt", { "docs/a.md": "" }), /^Write it as "docs\/a\.md"/);
+  assert.match(fix("LICENSE", { "LICENSE.md": "", "LICENSE.txt": "" }), /^Correct the path/, "it can be any of them");
+  assert.match(fix("guide.md", { "guide.js": "" }), /^Correct the path/, "that is not the same text");
+});
+
+test("says what to write for a website", () => {
+  const fix = (target) => findings(check, { "README.md": `[a](${target})` })[0].fix;
+  assert.match(fix("docs.example.com/start"), /write it as "https:\/\/docs\.example\.com\/start"/);
+  assert.match(fix("<(https://example.com/a)>"), /^Write it as "https:\/\/example\.com\/a", without/);
+  assert.match(fix("example.md"), /^Correct the path/);
+});
+
 test("links that work", () => {
   const targets = [
     "docs/guide.md#part",
