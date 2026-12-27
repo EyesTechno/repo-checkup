@@ -6,7 +6,7 @@ const INPUT = /(?<![\w.*-])(?:github\.event\.)?inputs\.([a-z_][\w-]*)/g;
 // The names of the inputs of an action, or the ones that a workflow has in any event.
 function inputsOf({ runs, inputs, on }) {
   const lists = isObject(runs) ? [inputs] : [on?.workflow_call?.inputs, on?.workflow_dispatch?.inputs];
-  return lists.filter(isObject).flatMap(Object.keys);
+  return [...new Set(lists.filter(isObject).flatMap(Object.keys))];
 }
 
 // The name as the file writes it, because expressions are read in lower case.
