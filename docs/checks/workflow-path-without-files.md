@@ -6,7 +6,7 @@ Severity: note. It is a warning for a folder written as a file, and an error if 
 
 Entries of `paths` and `paths-ignore` that match no file of the repository:
 
-- The file or the folder is not there, as with `doc/**` in a repository that has `docs`. Capital letters count.
+- The file or the folder is not there, as with `doc/**` in a repository that has `docs`. Capital letters count. Entries of `paths-ignore`, and those that start with `!`, are left out here, because they do no harm.
 - The entry is a folder, such as `src/lib`. GitHub [compares each entry with the whole path of a file](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#patterns-to-match-file-paths), so it needs `src/lib/**`.
 
 An entry that is in several events or workflows is one finding.
