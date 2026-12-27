@@ -40,7 +40,13 @@ function sectionLinks(page, { file }) {
 
 const letters = (name) => name.replace(/[^\p{L}\p{N}]/gu, "");
 
-function advice(wanted, names) {
+// Lines of the file, as in notes.md#L10-L20.
+const LINES = /^l\d+(?:-l\d+)?$/;
+
+// GitHub shows the page and not its lines, unless the link asks for them.
+// https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files
+function advice(wanted, names, target) {
+  if (LINES.test(wanted)) return `Write it as "${target.replace("#", "?plain=1#")}", so that GitHub shows the lines.`;
   const similar = [...names].find((name) => letters(name) && letters(name) === letters(wanted));
   if (similar) return `Write it as "#${similar}".`;
   return "Use the name GitHub gives to the heading: open the page and copy the link next to it.";
@@ -58,7 +64,7 @@ export function brokenAnchors(pages, context, counts = () => true) {
         const wanted = simple(name.toLowerCase());
         if (names.has(wanted)) return [];
         const place = to === page ? "this page" : to.path;
-        const fix = advice(wanted, names);
+        const fix = advice(wanted, names, target);
         return [
           {
             file: page.path,
