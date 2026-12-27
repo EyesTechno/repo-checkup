@@ -7,10 +7,14 @@ const GAP =
 // are part of the license, as an example of how to use it.
 const FILLED = /^(?:MIT|ISC|BSD-.*)$/;
 
+// Such as "Copyright (c) 2026 Ada". Below it, a file can have the licenses of libraries, as their owners wrote them.
+const isSigned = (line) => /^\W*copyright\b.*\d{4}/i.test(line) && !line.match(GAP);
+
 function check(path, file) {
+  const signed = file.lines.findIndex(isSigned);
   return file.lines.flatMap((line, i) => {
     const gaps = /^\W*copyright\b/i.test(line) ? line.match(GAP) : null;
-    if (!gaps) return [];
+    if (!gaps || (signed >= 0 && signed < i)) return [];
     const below = file.lines.slice(i, i + 8).join("\n");
     if (!licensesIn(below).some((id) => FILLED.test(id))) return [];
     return [
