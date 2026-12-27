@@ -11,6 +11,8 @@ Files that `package.json` names and that are not in the repository:
 
 Files that a build creates are left out: the ones that `.gitignore` excludes, the ones in folders such as `dist` or `build`, and the ones with a TypeScript file of the same name. So are scripts that change folder, and packages made for tests. If files in `exports` are missing too, the package is put together in another folder, and its commands are not checked. `main` is not checked, because `npm init` adds one even when there is no such file.
 
+Scripts whose name starts with `_` are left out too, because they are often turned off.
+
 ## Why it matters
 
 The script fails with "Cannot find module" for everybody, or the command does not exist after installing the package. It often works for the person who wrote it, because the file is on their disk but was never added to git.
