@@ -45,19 +45,24 @@ export function codeBlocks(text) {
   return blocks;
 }
 
-// The same text with blocks of code and comments replaced by spaces.
+// Such as `npm test`, in one paragraph.
+const CODE = /(?<!`)(?<mark>`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\k<mark>(?!`)/g;
+const COMMENT = /<!--[\s\S]*?(?:-->|$)/;
+const CODE_OR_COMMENT = new RegExp(`${CODE.source}|${COMMENT.source}`, "g");
+
+// The same text with blocks of code and comments replaced by spaces. In `<!--`, the mark is only text.
 export function withoutBlocks(text) {
   const lines = text.split("\n");
   for (const { line, end } of codeBlocks(text)) {
     for (let i = line - 1; i < (end ?? lines.length); i++) lines[i] = blank(lines[i]);
   }
-  return lines.join("\n").replace(/<!--[\s\S]*?(-->|$)/g, blank);
+  return lines.join("\n").replace(CODE_OR_COMMENT, (found) => (found.startsWith("`") ? found : blank(found)));
 }
 
 // The same text with code and comments replaced by spaces, so that positions
 // and lines do not change.
 export function withoutCode(text) {
-  return withoutBlocks(text).replace(/(?<!`)(`+)(?!`)(?:(?!\n\s*\n)[\s\S])*?(?<!`)\1(?!`)/g, blank);
+  return withoutBlocks(text).replace(CODE, blank);
 }
 
 const LINKS = [
