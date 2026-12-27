@@ -1,15 +1,15 @@
 // Helpers for checks about package.json and the files next to it.
 
-import { folderOf, isTest } from "./path-helpers.js";
+import { folderOf, isTest, isVendored } from "./path-helpers.js";
 import { isObject } from "./workflow.js";
 
 export const PACKAGES = ["**/package.json"];
 
-// The package.json files that are valid, as { file, data, folder }. The ones
-// made for tests are left out.
+// The package.json files that are valid, as { file, data, folder }. The ones made for tests
+// and the ones of others are left out.
 export function packages(files) {
   return files
-    .filter((file) => !isTest(file.path) && isObject(file.json.data))
+    .filter((file) => !isTest(file.path) && !isVendored(file.path) && isObject(file.json.data))
     .map((file) => ({ file, data: file.json.data, folder: folderOf(file.path) }));
 }
 

@@ -35,6 +35,12 @@ test("files that exist, in the folder of the package", () => {
   assert.deepEqual(findings(check, { ...nested, "app/cli.js": "", "a.js": "" }), []);
 });
 
+test("packages of others, copied into the repository", () => {
+  for (const folder of ["vendor", "third_party", "deps", "ui/bower_components"])
+    assert.deepEqual(findings(check, { [`${folder}/a/package.json`]: '{ "bin": "a.js" }' }), [], folder);
+  assert.equal(findings(check, { "packages/vendors/package.json": '{ "bin": "a.js" }' }).length, 1);
+});
+
 test("files that a build creates", () => {
   assert.deepEqual(script("tsc && node dist/a.js"), []);
   assert.deepEqual(script("tsc && node a.js", { "a.ts": "" }), []);

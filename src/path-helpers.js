@@ -8,6 +8,12 @@ const FILES = /[._-](test|spec)\.\w+$/i;
 // Files made for tests are often broken on purpose.
 export const isTest = (path) => FOLDERS.test(path) || FILES.test(path);
 
+const VENDORED =
+  /(^|\/)(vendor|vendored|third[_-]?party|3rd[_-]?party|externals?|extern|deps?|bower_components|node_modules)\//i;
+
+// Code of others, copied into the repository. Its owners correct it, not the people of this repository.
+export const isVendored = (path) => VENDORED.test(path);
+
 // The folder of a path: "" for the top of the repository.
 export const folderOf = (path) => path.slice(0, Math.max(path.lastIndexOf("/"), 0));
 
