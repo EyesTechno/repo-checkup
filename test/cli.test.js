@@ -304,6 +304,14 @@ test("git tells the mode, the line ends and what is ignored", (t) => {
   assert.ok(!facts.ignores("src/cli.js"));
 });
 
+test("git is asked only once if it excludes a path", (t) => {
+  const root = createRepo(t, { files: { "a.txt": "a" } });
+  const facts = createFacts(findRoot(root));
+  assert.equal(facts.ignores("dist"), false);
+  writeFileSync(join(root, ".gitignore"), "dist\n");
+  assert.deepEqual([facts.ignores("dist"), createFacts(findRoot(root)).ignores("dist")], [false, true]);
+});
+
 test("the target of a link is read, not what it leads to", { skip: process.platform === "win32" }, (t) => {
   const root = createRepo(t, { files: { "a.txt": "secret" } });
   symlinkSync("a.txt", join(root, "link"));

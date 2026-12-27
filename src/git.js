@@ -212,6 +212,17 @@ export function createFacts(root) {
       .split("\0")
       .filter(Boolean),
   );
+  // Every question starts git again, and thousands of links can lead to the same few files.
+  const answers = new Map();
+  function isExcluded(path) {
+    try {
+      git(root, ["-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", "--", path]);
+      return true;
+    } catch (error) {
+      // 1 is "no". Anything else is "cannot tell", as for a path under a link.
+      return error.status !== 1;
+    }
+  }
 
   return {
     lineEnds(path) {
@@ -237,13 +248,8 @@ export function createFacts(root) {
       return found;
     },
     ignores(path) {
-      try {
-        git(root, ["-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", "--", path]);
-        return true;
-      } catch (error) {
-        // 1 is "no". Anything else is "cannot tell", as for a path under a link.
-        return error.status !== 1;
-      }
+      if (!answers.has(path)) answers.set(path, isExcluded(path));
+      return answers.get(path);
     },
     target(path) {
       const full = join(root, path);
