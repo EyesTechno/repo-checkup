@@ -29,6 +29,23 @@ test("links of a folder that are written for the one above are one finding", () 
   assert.deepEqual(findings(check, { "docs/a.md": "[a](/src/a.c)", "src/a.c": "" }), []);
 });
 
+test("the same link in several pages, such as translations, is one finding", () => {
+  const text = "[a](demo.test)\n[b](keys.md)";
+  const all = findings(check, { "GUIDE.ja.md": text, "GUIDE.zh.md": `\n${text}` });
+  assert.equal(all.length, 2);
+  assert.match(all[0].message, /"demo\.test" .* The same happens in GUIDE\.zh\.md:2\.$/);
+  assert.match(all[1].message, /"keys\.md" .* The same happens in GUIDE\.zh\.md:3\.$/);
+});
+
+test("the pictures of a folder that was copied without them are one finding", () => {
+  const files = { "docs/sort/a.md": "![a](a.assets/1.png)\n![b](b.svg)", "docs/sort/b.md": "![a](b.assets/2.png)" };
+  const all = findings(check, files);
+  assert.equal(all.length, 1);
+  assert.match(all[0].message, /The same happens in line 2 and docs\/sort\/b\.md:1\.$/);
+  assert.equal(findings(check, { ...files, "docs/tree/a.md": "![a](a.assets/3.png)" }).length, 2, "another folder");
+  assert.equal(findings(check, { ...files, "img/b.svg": "" }).length, 2, "one has a place to correct it to");
+});
+
 test("the fix says where a file with that name is now, if there is only one", () => {
   const all = { "docs/time/series.md": "", "a/two.md": "", "b/two.md": "", "lib/README.md": "" };
   const fix = (target) => findings(check, { ...all, "docs/api/a.md": `[a](${target})` })[0].fix;

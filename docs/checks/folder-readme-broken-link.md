@@ -10,7 +10,7 @@ These are left out, because their links often start in another place: folders fo
 
 For the main README there is [readme-broken-link](readme-broken-link.md).
 
-If several links of a file lead to the same file or folder that is not there, it is one finding. So are all the links of a folder that are written for the one above it, for example because somebody moved the pages one folder down.
+If several links of a file lead to the same file or folder that is not there, it is one finding. So are all the links of a folder that are written for the one above it, for example because somebody moved the pages one folder down. The same goes for the pictures that are missing in one folder, and for the same link in several READMEs.
 
 ## Why it matters
 
