@@ -4,7 +4,7 @@ Severity: error.
 
 ## What it finds
 
-- GitHub and npm tokens with a correct checksum.
+- GitHub and npm tokens with a correct checksum, except the ones of installed GitHub Apps (`ghs_`), which [expire after an hour](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
 - GitHub fine-grained, GitLab and Slack tokens, live Stripe keys and AWS secret keys.
 - Private keys, except in tests, examples and docs, or next to a certificate for `localhost` or another [name that is only for tests](https://www.rfc-editor.org/rfc/rfc2606). A folder called `dev` can have the real key of a server, so the ones there are reported.
 

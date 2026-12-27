@@ -16,6 +16,10 @@ function hasChecksum(token) {
   return body.slice(30) === sum;
 }
 
+// The token of an installed GitHub App expires after an hour, so nobody can use one that is in a file.
+// https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app
+const isLasting = (token) => !token.startsWith("ghs_");
+
 // Examples repeat characters or say that they are examples.
 const looksRandom = (value) =>
   new Set(value).size >= 12 &&
@@ -29,7 +33,11 @@ const EXAMPLES =
 // The secrets that have a known format. "pattern" finds the whole token, or the
 // value in its first group; with "block", the value goes on in the next lines.
 export const SECRETS = [
-  { name: "a GitHub token", pattern: /\bgh[pousr]_[A-Za-z0-9]{36}\b/g, isReal: hasChecksum },
+  {
+    name: "a GitHub token",
+    pattern: /\bgh[pousr]_[A-Za-z0-9]{36}\b/g,
+    isReal: (token) => isLasting(token) && hasChecksum(token),
+  },
   { name: "a GitHub token", pattern: /\bgithub_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}\b/g, isReal: looksRandom },
   { name: "an npm token", pattern: /\bnpm_[A-Za-z0-9]{36}\b/g, isReal: hasChecksum },
   { name: "a GitLab token", pattern: /\bglpat-[\w-]{20}(?![\w-])/g, isReal: looksRandom },

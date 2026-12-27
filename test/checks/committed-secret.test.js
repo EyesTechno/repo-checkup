@@ -21,6 +21,9 @@ test("tokens with a checksum", async () => {
   assert.equal(found(`a\nconst token = "${GITHUB}${sum}"`)[0]?.line, 2);
   assert.equal(found(`npm_${BODY}${sum}`)[0]?.message, "This looks like an npm token.");
   assert.deepEqual(found(`${GITHUB}000000`), [], "wrong checksum");
+  assert.equal(found(`ghu_${BODY}${sum}`).length, 1);
+  assert.deepEqual(found(`ghs_${BODY}${sum}`), [], "it expired an hour after it was made");
+  assert.equal(hideSecrets(`x-ghs_${BODY}${sum}.md`), "x-ghs_***.md", "but its value is not shown either");
 });
 
 test("other tokens and keys", () => {
