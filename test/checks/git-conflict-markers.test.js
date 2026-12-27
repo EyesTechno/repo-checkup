@@ -41,6 +41,12 @@ test("a guide inside a program", () => {
   assert.equal(found("main.js", `const a = \`b\`\n${conflict}`).length, 1);
 });
 
+test("a conflict that only starts right below a block of code", () => {
+  const text = `"""Runs it:\n\`\`\`\nrun()\n\`\`\`\n${conflict}\n"""\n`;
+  assert.equal(found("main.py", text)[0].line, 5);
+  assert.equal(found("notes.txt", `\`\`\`\n${conflict}`).length, 1, "nothing closes the block");
+});
+
 test("blocks of code in AsciiDoc", () => {
   const block = (mark, before = "") => `Title\n-----\n\nText\n${before}\n${mark}\nx\n${conflict}\n${mark}\n`;
   assert.deepEqual(found("guide.adoc", block("----")), []);
