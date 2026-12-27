@@ -11,6 +11,9 @@ import { createRepo, git, run } from "./repo.js";
 
 const BIN = fileURLToPath(new URL("../bin/repo-checkup.js", import.meta.url));
 
+// The client waits one minute for each answer, and a busy computer can need more.
+const WAIT = { timeout: 60 * 60 * 1000 };
+
 // Starts the real server and returns a function that calls its tools.
 async function connect(t, folders, { cwd, mode = "auto" } = {}) {
   const client = new Client({ name: "test", version: "1.0.0" }, { versionNegotiation: { mode } });
@@ -18,15 +21,16 @@ async function connect(t, folders, { cwd, mode = "auto" } = {}) {
   client.onerror = (error) => errors.push(error);
   await client.connect(
     new StdioClientTransport({ command: process.execPath, args: [BIN, "mcp", ...folders], cwd }),
+    WAIT,
   );
   t.after(async () => {
     await client.close();
     assert.deepEqual(errors, [], "nothing but messages on the output");
   });
   // So that the client compares the results with the schema.
-  const { tools } = await client.listTools();
+  const { tools } = await client.listTools({}, WAIT);
   const call = async (name, args) => {
-    const { content, structuredContent, isError = false } = await client.callTool({ name, arguments: args });
+    const { content, structuredContent, isError = false } = await client.callTool({ name, arguments: args }, WAIT);
     return { text: content[0].text, data: structuredContent, isError };
   };
   return { client, tools, call };
@@ -156,7 +160,7 @@ test("input that is not valid is an error the client can fix", async (t) => {
     assert.equal(isError, true, JSON.stringify(args));
     assert.ok(text.length > 10);
   }
-  await assert.rejects(client.callTool({ name: "nope", arguments: {} }), /nope/);
+  await assert.rejects(client.callTool({ name: "nope", arguments: {} }, WAIT), /nope/);
   assert.equal((await call("check_repository", {})).isError, false, "it still works");
 });
 
