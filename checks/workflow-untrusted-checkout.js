@@ -12,15 +12,36 @@ const REPOSITORY = /github\.event\.(pull_request\.head\.repo|workflow_run\.head_
 // Conditions that can leave out the code of strangers.
 const GUARD =
   /head\.repo|head_repository|\.user\.|author_association|(triggering_)?actor|label|workflow_run\.event|event_name|permission|approved/;
-// An earlier step can decide it, as in steps.gate.outputs.run == 'true'. One that looks for a cache does not.
-const DECIDED = /\b(?:steps|needs)\.[\w-]+\.outputs\.(?!cache)/;
-const isGuarded = (condition = "") => [GUARD, DECIDED].some((part) => part.test(normalize(String(condition))));
+
+// An earlier step or job can decide it, as in steps.gate.outputs.run == 'true'.
+const DECIDER = /\b(steps|needs)\.([\w-]+)\.outputs\./g;
+// What such a step reads to know who sends the pull request: from the event, with "gh" or with another action.
+const ASKS_WHO = [
+  /head\.repo\b|head_repository|author_association|\.user\.login/,
+  /github[._](triggering_)?actor\b/,
+  /iscrossrepository|\/collaborators\//,
+  /user-permission/,
+];
+
+// In lower case, to look for something in all the parts of a step or a job.
+const texts = (value) => JSON.stringify(value ?? "").toLowerCase();
+
+function isGuarded(condition, steps, jobs) {
+  const text = normalize(String(condition ?? ""));
+  if (GUARD.test(text)) return true;
+  return [...text.matchAll(DECIDER)].some(([, kind, id]) => {
+    const isIt = (name) => String(name).toLowerCase() === id;
+    const step = steps.find((each) => isIt(each.step.id))?.step;
+    const job = Object.entries(jobs).find(([name]) => isIt(name))?.[1];
+    // Most decide other things, such as which files changed.
+    const decider = texts(kind === "steps" ? step : job);
+    return ASKS_WHO.some((part) => part.test(decider));
+  });
+}
 
 // Commands that run code or settings of the folder they are in.
 const RUNS =
   /(^|[\s;&|(])(npm|npx|pnpm|yarn|bun|make|cmake|cargo|go (run|test|build|generate)|pip3?|poetry|uv|tox|pytest|python3? [\w./-]+\.py|node [\w./-]+|ruby|bundle|rake|mvn|gradle|composer|php|(ba|z)?sh [\w./-]+|\.{0,2}\/[\w./-]+)/m;
-
-const texts = (value) => JSON.stringify(value ?? "").toLowerCase();
 
 // If a pull request can start the workflows that this one waits for.
 function followsPullRequests(file, files) {
@@ -52,14 +73,14 @@ function refuses(step, ref) {
 
 function checkJob(file, { job, steps }, all) {
   const needed = [job.needs ?? []].flat().map((id) => all[id]);
-  if (job.environment || [job, ...needed].some((item) => isGuarded(item?.if))) return [];
+  if (job.environment || [job, ...needed].some((item) => isGuarded(item?.if, steps, all))) return [];
 
   return steps.flatMap(({ step, path }, i) => {
     const uses = parseUses(step.uses);
     if (uses?.name !== "actions/checkout" || !isObject(step.with)) return [];
     const { ref = "", repository = "" } = step.with;
     if (!REF.test(normalize(String(ref))) && !REPOSITORY.test(normalize(String(repository)))) return [];
-    if (/event_name/.test(ref) || isGuarded(step.if)) return [];
+    if (/event_name/.test(ref) || isGuarded(step.if, steps, all)) return [];
 
     const at = { file: file.path, line: file.yaml.line([...path, "uses"]) };
     if (refuses(step, uses.ref)) {
