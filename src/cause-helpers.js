@@ -10,9 +10,12 @@ function placeOf({ file, line }, first) {
 
 // The end of the message of a finding that stands for others too.
 function aboutOthers(first, others) {
-  if (!others.length) return "";
-  const places = others.slice(0, MAX_PLACES).map((other) => placeOf(other, first));
-  const left = others.length - places.length;
+  // Two of them can be in the same line.
+  const all = new Set(others.map((other) => placeOf(other, first)));
+  all.delete(placeOf(first, first));
+  if (!all.size) return "";
+  const places = [...all].slice(0, MAX_PLACES);
+  const left = all.size - places.length;
   if (left) places.push(left === 1 ? "1 more place" : `${left} more places`);
   const last = places.pop();
   return ` The same happens in ${places.length ? `${places.join(", ")} and ${last}` : last}.`;
