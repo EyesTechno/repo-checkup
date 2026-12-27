@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { changedPaths, createFacts, createReader, findRoot, trackedEntries } from "../src/git.js";
+import { changedPaths, createReader, findRoot, GitFacts, trackedEntries } from "../src/git.js";
 import { parseYaml } from "../src/yaml.js";
 import { createRepo, git, run } from "./repo.js";
 
@@ -290,12 +290,13 @@ test("git tells the mode, the line ends and what is ignored", (t) => {
     executable.map(({ path }) => path),
     ["a.sh"],
   );
-  const facts = createFacts(findRoot(root));
-  const ends = ["a.sh", "b.txt", "c.txt", "d.bin", "none"].map(facts.lineEnds);
+  const facts = new GitFacts(findRoot(root));
+  const ends = ["a.sh", "b.txt", "c.txt", "d.bin", "none"].map((path) => facts.lineEnds(path));
   assert.deepEqual(ends, ["crlf", "mixed", "lf", null, null]);
   const others = { "bin/run": "a\r\n", "sub/run": "a\n", "x/a [1].sh": "a\r\n", "x/é.sh": "a\r\n" };
-  const more = createFacts(findRoot(createRepo(t, { files: others })));
-  assert.deepEqual(Object.keys(others).map(more.lineEnds), ["crlf", "lf", "crlf", "crlf"]);
+  const more = new GitFacts(findRoot(createRepo(t, { files: others })));
+  const otherEnds = Object.keys(others).map((path) => more.lineEnds(path));
+  assert.deepEqual(otherEnds, ["crlf", "lf", "crlf", "crlf"]);
   assert.deepEqual(facts.ignored(), ["sub/log.txt"]);
   const rule = { file: ".gitignore", line: 1, pattern: "log.txt" };
   assert.deepEqual([...facts.ignoreRules(["sub/log.txt", "c.txt"])][0], ["sub/log.txt", rule]);
@@ -306,16 +307,17 @@ test("git tells the mode, the line ends and what is ignored", (t) => {
 
 test("git is asked only once if it excludes a path", (t) => {
   const root = createRepo(t, { files: { "a.txt": "a" } });
-  const facts = createFacts(findRoot(root));
+  const facts = new GitFacts(findRoot(root));
   assert.equal(facts.ignores("dist"), false);
   writeFileSync(join(root, ".gitignore"), "dist\n");
-  assert.deepEqual([facts.ignores("dist"), createFacts(findRoot(root)).ignores("dist")], [false, true]);
+  assert.deepEqual([facts.ignores("dist"), new GitFacts(findRoot(root)).ignores("dist")], [false, true]);
 });
 
 test("the target of a link is read, not what it leads to", { skip: process.platform === "win32" }, (t) => {
   const root = createRepo(t, { files: { "a.txt": "secret" } });
   symlinkSync("a.txt", join(root, "link"));
   symlinkSync("/nowhere", join(root, "gone"));
-  const facts = createFacts(findRoot(root));
-  assert.deepEqual(["link", "gone", "missing"].map(facts.target), ["a.txt", "/nowhere", null]);
+  const facts = new GitFacts(findRoot(root));
+  const targets = ["link", "gone", "missing"].map((path) => facts.target(path));
+  assert.deepEqual(targets, ["a.txt", "/nowhere", null]);
 });

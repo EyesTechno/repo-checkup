@@ -183,40 +183,86 @@ export function changedPaths(root, ref) {
 
 const LINE_ENDS = { "i/lf": "lf", "i/crlf": "crlf", "i/mixed": "mixed" };
 
-function once(get) {
-  let value;
-  return () => (value ??= get());
+// The files that git is asked about together with this one: the ones with the same ending,
+// or the same name if there is none.
+function groupOf(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  if (!/^[\w.-]+$/.test(name)) return `:(literal)${path}`;
+  return `:(glob)**/${name.replace(/^.+(?=\.)/, "*")}`;
 }
 
 // What else git knows about the paths. Each part is only asked for when a check
 // needs it, because in large repositories it takes time.
-export function createFacts(root) {
-  const lineEnds = new Map();
-  const asked = new Set();
-  // Git reads every file to answer, so it is asked only for the ones with the same
-  // ending, or the same name if there is none.
-  function findLineEnds(path) {
-    const name = path.slice(path.lastIndexOf("/") + 1);
-    const group = /^[\w.-]+$/.test(name) ? `:(glob)**/${name.replace(/^.+(?=\.)/, "*")}` : `:(literal)${path}`;
-    if (asked.has(group)) return;
-    asked.add(group);
-    for (const record of git(root, ["ls-files", "--eol", "-z", "--", group]).split("\0")) {
+export class GitFacts {
+  #root;
+  #lineEnds = new Map();
+  #askedGroups = new Set();
+  #ignored;
+  // Every question starts git again, and thousands of links can lead to the same few files.
+  #answers = new Map();
+
+  constructor(root) {
+    this.#root = root;
+  }
+
+  // The line ends that git stored: "lf", "crlf", "mixed" or null.
+  lineEnds(path) {
+    this.#askLineEnds(groupOf(path));
+    return this.#lineEnds.get(path) ?? null;
+  }
+
+  // Git reads every file to answer, so it is asked only for one group.
+  #askLineEnds(group) {
+    if (this.#askedGroups.has(group)) return;
+    this.#askedGroups.add(group);
+    for (const record of git(this.#root, ["ls-files", "--eol", "-z", "--", group]).split("\0")) {
       const tab = record.indexOf("\t");
-      if (tab > 0) lineEnds.set(record.slice(tab + 1), LINE_ENDS[record.split(/\s/, 1)[0]] ?? null);
+      if (tab > 0) this.#lineEnds.set(record.slice(tab + 1), LINE_ENDS[record.split(/\s/, 1)[0]] ?? null);
     }
   }
-  // Only the .gitignore files, not the settings or the system of whoever runs this.
-  const rules = "--exclude-per-directory=.gitignore";
-  const ignored = once(() =>
-    git(root, ["-c", "core.ignoreCase=false", "ls-files", "--cached", "--ignored", rules, "-z"])
+
+  // The tracked paths that a .gitignore excludes.
+  ignored() {
+    // Only the .gitignore files, not the settings or the system of whoever runs this.
+    const rules = "--exclude-per-directory=.gitignore";
+    this.#ignored ??= git(this.#root, ["-c", "core.ignoreCase=false", "ls-files", "--cached", "--ignored", rules, "-z"])
       .split("\0")
-      .filter(Boolean),
-  );
-  // Every question starts git again, and thousands of links can lead to the same few files.
-  const answers = new Map();
-  function isExcluded(path) {
+      .filter(Boolean);
+    return this.#ignored;
+  }
+
+  // The rule that excludes each path, as a map from the path to { file, line, pattern }.
+  ignoreRules(paths) {
+    const found = new Map();
+    const parts = this.#askRules(paths);
+    for (let i = 0; i + 3 < parts.length; i += 4) {
+      const [file, line, pattern, path] = parts.slice(i, i + 4);
+      found.set(path, { file, line: Number(line), pattern });
+    }
+    return found;
+  }
+
+  #askRules(paths) {
+    if (!paths.length) return [];
+    const names = ["-c", "core.ignoreCase=false", "-c", "core.excludesFile="];
+    const options = ["check-ignore", "--verbose", "--no-index", "-z", "--stdin"];
     try {
-      git(root, ["-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", "--", path]);
+      return git(this.#root, [...names, ...options], {}, paths.map((path) => `${path}\0`).join("")).split("\0");
+    } catch {
+      // It gives up at a path under a link. Then the rules are not known.
+      return [];
+    }
+  }
+
+  // If a .gitignore excludes a path, tracked or not.
+  ignores(path) {
+    if (!this.#answers.has(path)) this.#answers.set(path, this.#isExcluded(path));
+    return this.#answers.get(path);
+  }
+
+  #isExcluded(path) {
+    try {
+      git(this.#root, ["-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", "--", path]);
       return true;
     } catch (error) {
       // 1 is "no". Anything else is "cannot tell", as for a path under a link.
@@ -224,44 +270,17 @@ export function createFacts(root) {
     }
   }
 
-  return {
-    lineEnds(path) {
-      findLineEnds(path);
-      return lineEnds.get(path) ?? null;
-    },
-    ignored,
-    ignoreRules(paths) {
-      if (!paths.length) return new Map();
-      const names = ["-c", "core.ignoreCase=false", "-c", "core.excludesFile="];
-      const options = ["check-ignore", "--verbose", "--no-index", "-z", "--stdin"];
-      let parts = [];
-      try {
-        parts = git(root, [...names, ...options], {}, paths.map((path) => `${path}\0`).join("")).split("\0");
-      } catch {
-        // It gives up at a path under a link. Then the rules are not known.
-      }
-      const found = new Map();
-      for (let i = 0; i + 3 < parts.length; i += 4) {
-        const [file, line, pattern, path] = parts.slice(i, i + 4);
-        found.set(path, { file, line: Number(line), pattern });
-      }
-      return found;
-    },
-    ignores(path) {
-      if (!answers.has(path)) answers.set(path, isExcluded(path));
-      return answers.get(path);
-    },
-    target(path) {
-      const full = join(root, path);
-      try {
-        if (!isInside(root, dirname(full))) return null;
-        const stat = lstatSync(full);
-        if (stat.isSymbolicLink()) return readlinkSync(full);
-        // On Windows git can write links as files that hold the target.
-        return stat.isFile() && stat.size < 4096 ? readFileSync(full, "utf8") : null;
-      } catch {
-        return null;
-      }
-    },
-  };
+  // Where a symbolic link goes, or null if it is not known.
+  target(path) {
+    const full = join(this.#root, path);
+    try {
+      if (!isInside(this.#root, dirname(full))) return null;
+      const stat = lstatSync(full);
+      if (stat.isSymbolicLink()) return readlinkSync(full);
+      // On Windows git can write links as files that hold the target.
+      return stat.isFile() && stat.size < 4096 ? readFileSync(full, "utf8") : null;
+    } catch {
+      return null;
+    }
+  }
 }

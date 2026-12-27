@@ -59,34 +59,39 @@ const NO_FACTS = {
 };
 const inModules = (path) => /(^|\/)node_modules\//.test(path);
 
-// What a check can see. `entries` are { path, kind, executable } with kind
-// 'file', 'symlink' or 'submodule'; `read` returns the text of a path, or null;
-// `facts` is what createFacts in git.js returns.
-export function createContext(entries, read, facts = NO_FACTS) {
-  const paths = entries.map((entry) => entry.path);
-  const files = new Map();
-  const known = new Set();
-  const opaque = new Set();
+const pathsOfKind = (entries, wanted) =>
+  entries.filter(({ path, kind }) => kind === wanted && !inModules(path)).map(({ path }) => path);
 
-  for (const entry of entries) {
-    const { path, kind } = entry;
-    if (kind === "file") files.set(path, new RepoFile(entry, read, facts));
-    else opaque.add(path);
-    for (let end = path.length; end > 0; end = path.lastIndexOf("/", end - 1)) known.add(path.slice(0, end));
+// The paths and the folders that they are in.
+function withFolders(paths) {
+  const all = new Set();
+  for (const path of paths) {
+    for (let end = path.length; end > 0; end = path.lastIndexOf("/", end - 1)) all.add(path.slice(0, end));
   }
+  return all;
+}
 
-  // If a path is a link or a submodule, or is under one.
+// The function that says if a path is a link or a submodule, or is under one.
+function opaqueTest(entries) {
+  const opaque = new Set(entries.filter(({ kind }) => kind !== "file").map(({ path }) => path));
   const longest = [...opaque].reduce((most, path) => Math.max(most, path.length), 0);
-  const isOpaque = (path) => {
+  return (path) => {
     for (let end = path.indexOf("/"); end >= 0 && end <= longest; end = path.indexOf("/", end + 1)) {
       if (opaque.has(path.slice(0, end))) return true;
     }
     return opaque.has(path);
   };
+}
 
-  const ofKind = (wanted) =>
-    entries.filter(({ path, kind }) => kind === wanted && !inModules(path)).map(({ path }) => path);
-
+// What a check can see. `entries` are { path, kind, executable } with kind
+// 'file', 'symlink' or 'submodule'; `read` returns the text of a path, or null;
+// `facts` are the GitFacts of git.js.
+export function createContext(entries, read, facts = NO_FACTS) {
+  const paths = entries.map(({ path }) => path);
+  const regular = entries.filter(({ kind }) => kind === "file");
+  const files = new Map(regular.map((entry) => [entry.path, new RepoFile(entry, read, facts)]));
+  const known = withFolders(paths);
+  const isOpaque = opaqueTest(entries);
   return {
     // Every tracked path, links and submodules included.
     paths,
@@ -97,11 +102,11 @@ export function createContext(entries, read, facts = NO_FACTS) {
     has: (path) => known.has(path) || isOpaque(path),
     // The symbolic links, as { path, target }. The target is null if unknown.
     get links() {
-      return ofKind("symlink").map((path) => ({ path, target: facts.target(path) }));
+      return pathsOfKind(entries, "symlink").map((path) => ({ path, target: facts.target(path) }));
     },
     // The paths of the submodules.
     get submodules() {
-      return ofKind("submodule");
+      return pathsOfKind(entries, "submodule");
     },
     // The tracked paths that a .gitignore excludes.
     get ignored() {
