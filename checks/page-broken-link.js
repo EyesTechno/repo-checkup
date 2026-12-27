@@ -1,5 +1,6 @@
 import { brokenLinks } from "../src/link-helpers.js";
 import { isBuilt, pagesOf } from "../src/page-helpers.js";
+import { websitePages } from "../src/website-helpers.js";
 
 // Other checks look at these.
 const README = /(^|\/)readme\.md$/i;
@@ -17,7 +18,10 @@ export default {
   severity: "note",
   files: ["**/*.{md,MD}"],
   run(context) {
-    const others = context.files.filter(({ path }) => !README.test(path) && !COMMUNITY.test(path));
+    const isInWebsite = websitePages(context);
+    const others = context.files.filter(
+      ({ path }) => !README.test(path) && !COMMUNITY.test(path) && !isInWebsite(path),
+    );
     return pagesOf(others).flatMap((file) => brokenLinks(file, context, (link) => isFile(link, context)));
   },
 };
