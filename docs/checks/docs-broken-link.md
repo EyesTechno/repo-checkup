@@ -8,7 +8,7 @@ Links and images that lead to a file or folder not tracked by git, in the files 
 
 For the README there is [readme-broken-link](readme-broken-link.md), and for the `docs` folder and other pages, [page-broken-link](page-broken-link.md).
 
-If several links of a file lead to the same file or folder that is not there, it is one finding.
+If several links of a file lead to the same file or folder that is not there, it is one finding. So are all the links of a folder that are written for the one above it, for example because somebody moved the pages one folder down.
 
 ## Why it matters
 

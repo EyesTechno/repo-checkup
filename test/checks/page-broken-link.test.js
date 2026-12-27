@@ -16,6 +16,19 @@ test("the path starts in the folder of the page", () => {
   assert.match(fix, /^Write it as "guide\.md"/);
 });
 
+test("links of a folder that are written for the one above are one finding", () => {
+  const files = { "src/a.c": "", "src/b.c": "", "docs/debt/new/ok.md": "[a](../../../src/a.c)" };
+  for (const name of ["a", "b"]) files[`docs/debt/new/${name}.md`] = `[a](../../src/${name}.c)`;
+  const all = findings(check, files);
+  assert.equal(all.length, 1);
+  assert.match(all[0].message, /The same happens in docs\/debt\/new\/b\.md:1\.$/);
+  assert.match(all[0].fix, /^Write it as "\.\.\/\.\.\/\.\.\/src\/a\.c"/);
+
+  const other = findings(check, { ...files, "docs/debt/new/c.md": "[a](../../src/gone.c)" });
+  assert.equal(other.length, 2, "a file that is not there at all");
+  assert.deepEqual(findings(check, { "docs/a.md": "[a](/src/a.c)", "src/a.c": "" }), []);
+});
+
 test("the fix says where a file with that name is now, if there is only one", () => {
   const all = { "docs/time/series.md": "", "a/two.md": "", "b/two.md": "", "lib/README.md": "" };
   const fix = (target) => findings(check, { ...all, "docs/api/a.md": `[a](${target})` })[0].fix;

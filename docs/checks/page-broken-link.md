@@ -6,7 +6,7 @@ Severity: note.
 
 Links and images that lead to a file not tracked by git, in the Markdown files of the `docs` folder and of any other place, such as `docs/setup.md` or `DEVELOPERS.md`. Only links to a name with an ending, such as `keys.md`, `img/start.png` or `../src/main.go`, because the others can be pages of a website.
 
-If several links of a file lead to the same file or folder that is not there, it is one finding.
+If several links of a file lead to the same file or folder that is not there, it is one finding. So are all the links of a folder that are written for the one above it, for example because somebody moved the pages one folder down.
 
 These files are left out:
 
