@@ -13,6 +13,14 @@ test("sections that are not there", () => {
   assert.match(other.message, /docs\/other\.md has no section/);
 });
 
+test("the mark of a comment inside code, which hides nothing", () => {
+  const found = (text) => findings(check, { "docs/a.md": `[a](#name)\n\n${text}\n\n## Name\n` });
+  assert.deepEqual(found("Write `<!--` before it."), []);
+  assert.deepEqual(found("Write `<!--` before it and `-->` after it."), []);
+  assert.equal(found("<!-- It has no end.").length, 1);
+  assert.equal(found("<!-- `a").length, 1, "a comment goes first if it starts first");
+});
+
 test("lines of a page, which GitHub only shows if the link asks for them", () => {
   const found = (target) => findings(check, { "docs/a.md": `[a](${target})`, "docs/b.md": "" });
   assert.match(found("b.md#L10-L20")[0].fix, /^Write it as "b\.md\?plain=1#L10-L20"/);
