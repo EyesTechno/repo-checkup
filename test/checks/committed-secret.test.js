@@ -75,13 +75,18 @@ test("keys made for tests are fine, tokens are not", () => {
     "guide/tls.md",
     "content/guide/tls.markdoc",
     "src/nginx/t/client.json",
-    "resources/keys/dev/private.pem",
   ]) {
     assert.deepEqual(found(key, path), [], path);
   }
   assert.equal(found(key, "latest/key.pem").length, 1);
   assert.equal(found(key, "testimonials/key.pem").length, 1);
   assert.equal(found(`glpat-${RANDOM.slice(0, 20)}`, "test/a.js").length, 1);
+});
+
+test("a key in a folder called dev can be the one of a real server", () => {
+  const key = `${KEY}\n${RANDOM}${RANDOM}\n`;
+  for (const path of ["environments/dev/id_rsa", "infra/dev/tls.pem", "development/server.key"])
+    assert.equal(found(key, path).length, 1, path);
 });
 
 // Made for these tests. The keys were not kept.

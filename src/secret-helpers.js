@@ -21,9 +21,10 @@ const looksRandom = (value) =>
   new Set(value).size >= 12 &&
   !/(.)\1{4}|example|sample|dummy|fake|placeholder|your|123456|abcdef/i.test(value);
 
-// Files for tests that isTest does not know, for development, examples and texts.
+// Files for tests that isTest does not know, examples and texts. Not "dev": infra/dev/id_rsa can open
+// a real server, and saying nothing about it is worse than a finding too many.
 const EXAMPLES =
-  /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|dev|development|examples?|samples?|docs?)\/|(^|\/)tests?\.\w+$|\.(?:mdx?|markdoc|rst|adoc)$/i;
+  /(^|\/)([\w.-]+[_.-](?:tests?|e2e)|examples?|samples?|docs?)\/|(^|\/)tests?\.\w+$|\.(?:mdx?|markdoc|rst|adoc)$/i;
 
 // The secrets that have a known format. "pattern" finds the whole token, or the
 // value in its first group; with "block", the value goes on in the next lines.
